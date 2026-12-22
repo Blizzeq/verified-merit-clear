@@ -97,7 +97,7 @@ pub sum_nats-take-le-sum_qtys :
         get_elem? fs i ≡ Some f →
         f ≤ order_qty o) →
     sum_nats (take k fs) ≤ sum_qtys (take k os)
-sum_nats-take-le-sum_qtys [] [] _ _ _ = omega
+sum_nats-take-le-sum_qtys [] [] k _ _ = grind (take-nil)
 sum_nats-take-le-sum_qtys [] (_ ∷ _) _ h _ = grind only h
 sum_nats-take-le-sum_qtys (_ ∷ _) [] _ h _ = grind only h
 sum_nats-take-le-sum_qtys (_ ∷ _) (_ ∷ _) zero _ _ = omega
