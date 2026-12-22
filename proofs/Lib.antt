@@ -12,8 +12,8 @@ from Rattle.core.specs.Lemmas.Unsafe.Elements use
 from Rattle.merit_clear.specs use
     AsksSorted, BidsSorted, BookValid, IndividuallyRational, IsMidpoint,
     MAX_TOTAL_QTY, MarginallyOptimal, NoUnexecutedCross, OrderModel,
-    PrefixFillShape, PriceInBracket, TightBracket, in_price_range,
-    order_price, order_qty, sum_nats, sum_qtys
+    PrefixFillShape, PriceInBracket, SideFillsInBounds, TightBracket,
+    ValidClearing, in_price_range, order_price, order_qty, sum_nats, sum_qtys
 from RattleGenerated.Prelude use
     Bool, List, None, Option, Some, [], cond, drop, eqb, false,
     inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤,
@@ -579,7 +579,12 @@ clear-match_loop-preserved known =
     let hfa_at : get_elem? known.borrow-deref_mut-then-ai-n_asks.new ai ≡ Some (old_fa + trade) =
         subst (λ af. get_elem? af ai ≡ Some (old_fa + trade)) (sym haf_new)
             (at_set_same known.match_loop.ask_fills ai (old_fa + trade) (omega (inv.5.0, hai_lt))) in
-    let hlast = λ _.
+    let hzero : (known.cleared_qty.result ≡ 0) → (known.if-bid_rem-eq0.bi ≡ 0) × (known.if-ask_rem-eq0.ai ≡ 0) =
+        λ hz.
+            let bot : ⊥ = omega (hz, known.cleared_qty.is, htrade_bounds.0) in
+            elim bot [ ] in
+    (hbi_le, hai_le, inv.2, inv.3, hbid_shape, hask_shape, hsum_b, hsum_a, hcle_b, hcle_a, hrem_b, hrem_a,
+     λ _.
         (known.if-bi-n_bids.is,
          known.if-ai-n_asks.is,
          hbi_ge,
@@ -613,12 +618,8 @@ clear-match_loop-preserved known =
                      sym (at_set_other known.match_loop.ask_fills ai k (old_fa + trade) hneq) ∙ hfa_set in
                  let bot : ⊥ = omega ((inv.5.1 k a fa ha hfa_old).2 hgt, hpos) in
                  elim bot [ ]
-             ]) in
-    let hzero : (known.cleared_qty.result ≡ 0) → (known.if-bid_rem-eq0.bi ≡ 0) × (known.if-ask_rem-eq0.ai ≡ 0) =
-        λ hz.
-            let bot : ⊥ = omega (hz, known.cleared_qty.is, htrade_bounds.0) in
-            elim bot [ ] in
-    (hbi_le, hai_le, inv.2, inv.3, hbid_shape, hask_shape, hsum_b, hsum_a, hcle_b, hcle_a, hrem_b, hrem_a, hlast, hzero)
+             ]),
+     hzero)
 
 pub clear-returns-then-cleared_qty-eq0-clause-p3_rational : needs.clear-returns-then-cleared_qty-eq0-clause-p3_rational-goal
 clear-returns-then-cleared_qty-eq0-clause-p3_rational known =
@@ -664,10 +665,14 @@ clear-returns-then-cleared_qty-eq0-clause-p5_no_cross known =
                 ]
             ] in
     (refl, λ i j b a hb ha.
+        let hb' : get_elem? known.bids-bids.result.now i ≡ Some b =
+            subst (λ xs. get_elem? xs i ≡ Some b) (sym known.bids-bids.ensures.value) hb in
+        let ha' : get_elem? known.asks-asks.result.now j ≡ Some a =
+            subst (λ xs. get_elem? xs j ≡ Some a) (sym known.asks-asks.ensures.value) ha in
         let (b0, hb0) = has_some known.bids-bids.result.now 0 (omega (hnb_pos, inv.2)) in
         let (a0, ha0) = has_some known.asks-asks.result.now 0 (omega (hna_pos, inv.3)) in
-        let h1 = bid-sorted-le known.bids-bids.result.now 0 i b0 b hv.2 omega hb0 hb in
-        let h2 = ask-sorted-le known.asks-asks.result.now 0 j a0 a hv.3 omega ha0 ha in
+        let h1 = bid-sorted-le known.bids-bids.result.now 0 i b0 b hv.2 omega hb0 hb' in
+        let h2 = ask-sorted-le known.asks-asks.result.now 0 j a0 a hv.3 omega ha0 ha' in
         let h3 = hlt0 b0 a0 hb0 ha0 in
         grind (signed, h1, h2, h3))
 
@@ -829,37 +834,36 @@ clear-bracket-helper known =
     let hbr : PriceInBracket known.bids-bids.result.now known.asks-asks.result.now
         known.match_loop.bid_fills known.match_loop.ask_fills lo hi p =
         (hmid.0, hmid.1, hbid_br, hask_br) in
-    let hlo_tight =
-        elim known.after-if-bi-n_bids-2.branch [
-        | inl wlo ↦
-            let (fb, hfb) = has_some known.match_loop.bid_fills known.match_loop.bi
-                (omega (inv.4.0, wlo.if-bi-n_bids-2.is, inv.2)) in
-            let hb_rem = inv.10 wlo.if-bi-n_bids-2.is wlo.element-bids-2.value wlo.element-bids-2.is in
-            let sh = (inv.4.1 known.match_loop.bi wlo.element-bids-2.value fb wlo.element-bids-2.is hfb).1 refl in
-            inr (known.match_loop.bi, wlo.element-bids-2.value, fb, wlo.element-bids-2.is, hfb,
-                 omega (sh, hb_rem.0),
-                 grind (signed, wlo.lo-is, wlo.fields_of-bids-2.is, wlo.fields_of-bids-3.is))
-        | inr wlo ↦
-            inl (known.match_loop.last_ask_idx, known.element-asks-2.value, hlast.5.0,
-                 known.element-asks-2.is, hlast.5.1, hlast.5.2,
-                 grind (signed, wlo.lo-is, known.fields_of-asks-2.is))
-        ] in
-    let hhi_tight =
-        elim known.after-if-ai-n_asks.branch [
-        | inl whi ↦
-            let (fa, hfa) = has_some known.match_loop.ask_fills known.match_loop.ai
-                (omega (inv.5.0, whi.if-ai-n_asks-2.is, inv.3)) in
-            let ha_rem = inv.11 whi.if-ai-n_asks-2.is whi.element-asks-3.value whi.element-asks-3.is in
-            let sh = (inv.5.1 known.match_loop.ai whi.element-asks-3.value fa whi.element-asks-3.is hfa).1 refl in
-            inr (known.match_loop.ai, whi.element-asks-3.value, fa, whi.element-asks-3.is, hfa,
-                 omega (sh, ha_rem.0),
-                 grind (signed, whi.hi-is, whi.fields_of-asks-3.is, whi.fields_of-asks-4.is))
-        | inr whi ↦
-            inl (known.match_loop.last_bid_idx, known.element-bids-2.value, hlast.4.0,
-                 known.element-bids-2.is, hlast.4.1, hlast.4.2,
-                 grind (signed, whi.hi-is, known.fields_of-bids-2.is))
-        ] in
-    (hpos, (lo, hi, hbr, (hlo_tight, hhi_tight), hmid))
+    (hpos, (lo, hi, hbr,
+        (elim known.after-if-bi-n_bids-2.branch [
+         | inl wlo ↦
+             let (fb, hfb) = has_some known.match_loop.bid_fills known.match_loop.bi
+                 (omega (inv.4.0, wlo.if-bi-n_bids-2.is, inv.2)) in
+             let hb_rem = inv.10 wlo.if-bi-n_bids-2.is wlo.element-bids-2.value wlo.element-bids-2.is in
+             let sh = (inv.4.1 known.match_loop.bi wlo.element-bids-2.value fb wlo.element-bids-2.is hfb).1 refl in
+             inr (known.match_loop.bi, wlo.element-bids-2.value, fb, wlo.element-bids-2.is, hfb,
+                  omega (sh, hb_rem.0),
+                  grind (signed, wlo.lo-is, wlo.fields_of-bids-2.is, wlo.fields_of-bids-3.is))
+         | inr wlo ↦
+             inl (known.match_loop.last_ask_idx, known.element-asks-2.value, hlast.5.0,
+                  known.element-asks-2.is, hlast.5.1, hlast.5.2,
+                  grind (signed, wlo.lo-is, known.fields_of-asks-2.is))
+         ],
+         elim known.after-if-ai-n_asks.branch [
+         | inl whi ↦
+             let (fa, hfa) = has_some known.match_loop.ask_fills known.match_loop.ai
+                 (omega (inv.5.0, whi.if-ai-n_asks-2.is, inv.3)) in
+             let ha_rem = inv.11 whi.if-ai-n_asks-2.is whi.element-asks-3.value whi.element-asks-3.is in
+             let sh = (inv.5.1 known.match_loop.ai whi.element-asks-3.value fa whi.element-asks-3.is hfa).1 refl in
+             inr (known.match_loop.ai, whi.element-asks-3.value, fa, whi.element-asks-3.is, hfa,
+                  omega (sh, ha_rem.0),
+                  grind (signed, whi.hi-is, whi.fields_of-asks-3.is, whi.fields_of-asks-4.is))
+         | inr whi ↦
+             inl (known.match_loop.last_bid_idx, known.element-bids-2.value, hlast.4.0,
+                  known.element-bids-2.is, hlast.4.1, hlast.4.2,
+                  grind (signed, whi.hi-is, known.fields_of-bids-2.is))
+         ]),
+        hmid))
 
 pub clear-returns-clause-exact_price : needs.clear-returns-clause-exact_price-goal
 clear-returns-clause-exact_price = clear-bracket-helper
@@ -992,27 +996,37 @@ verify_clearing-returns-in-None-clause-sound known _ =
     let hsum_b : sum_nats known.as_slice-bf.result.now ≡ 0 =
         let htk : take known.sum_bids.k known.as_slice-bf.result.now ≡ known.as_slice-bf.result.now =
             ap (λ n. take n known.as_slice-bf.result.now) hk_eq ∙ take-length known.as_slice-bf.result.now in
-        sym (ap sum_nats htk) ∙ hsb_inv.3 ∙ known.if-sum_buy-cleared_qty.is ∙ known.if-cleared_qty-ne0.is in
+        sym (ap sum_nats htk) ∙ sym hsb_inv.3 ∙ known.if-sum_buy-cleared_qty.is ∙ known.if-cleared_qty-ne0.is in
     let hsum_a : sum_nats known.as_slice-af.result.now ≡ 0 =
         let htk : take known.sum_asks.m known.as_slice-af.result.now ≡ known.as_slice-af.result.now =
             ap (λ n. take n known.as_slice-af.result.now) hm_eq ∙ take-length known.as_slice-af.result.now in
-        sym (ap sum_nats htk) ∙ hsa_inv.3 ∙ sym known.if-sum_buy-sum_sell.is ∙ known.if-sum_buy-cleared_qty.is ∙ known.if-cleared_qty-ne0.is in
-    let hp2 = (hsum_b, hsum_a, λ _. known.in-None.is, λ hpos. let bot : ⊥ = omega (hpos, known.if-cleared_qty-ne0.is) in elim bot [ ]) in
-    let hp3 = (λ i f hf. zero-of-sum-zero known.as_slice-bf.result.now i f hsum_b hf,
-               λ j f hf. zero-of-sum-zero known.as_slice-af.result.now j f hsum_a hf) in
-    let hp5 = (known.if-cleared_qty-ne0.is,
-        λ i j b a hb ha.
-            elim known.not-then-n_bids-gt0.branch [
-            | inl w ↦ let bot : ⊥ = omega (at_bound known.bids-bids.result.now i hb, hp1b.1, w.if-n_bids-gt0.is) in elim bot [ ]
-            | inr (inl w) ↦ let bot : ⊥ = omega (at_bound known.asks-asks.result.now j ha, hp1a.1, w.if-n_asks-gt0.is) in elim bot [ ]
-            | inr (inr w) ↦
-                let h1 = bid-sorted-le known.bids-bids.result.now 0 i w.element-bids.value b hv.2 omega w.element-bids.is hb in
-                let h2 = ask-sorted-le known.asks-asks.result.now 0 j w.element-asks.value a hv.3 omega w.element-asks.is ha in
-                grind (signed, h1, h2, w.fields_of-bids.is, w.fields_of-asks.is, w.if-price_ticks-price_ticks.is)
-            ]) in
-    ((hfib_b, hfib_a), hp2, subst (λ pr. IndividuallyRational known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now pr) (sym known.in-None.is) hp3,
-     subst (λ pr. MarginallyOptimal known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now pr) (sym known.in-None.is) tt,
-     subst (λ pr. NoUnexecutedCross known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty pr) (sym known.in-None.is) hp5)
+        sym (ap sum_nats htk) ∙ sym hsa_inv.3 ∙ sym known.if-sum_buy-sum_sell.is ∙ known.if-sum_buy-cleared_qty.is ∙ known.if-cleared_qty-ne0.is in
+    let hp2 : MassBalanced known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks =
+        (hsum_b, hsum_a, λ _. known.in-None.is, λ hpos. let bot : ⊥ = omega (hpos, known.if-cleared_qty-ne0.is) in elim bot [ ]) in
+    let hp3 : IndividuallyRational known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now None =
+        (λ i f hf. zero-of-sum-zero known.as_slice-bf.result.now i f hsum_b hf,
+         λ j f hf. zero-of-sum-zero known.as_slice-af.result.now j f hsum_a hf) in
+    let hp5 : NoUnexecutedCross known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty None =
+        (known.if-cleared_qty-ne0.is,
+         λ i j b a hb ha.
+             elim known.not-then-n_bids-gt0.branch [
+             | inl w ↦ let bot : ⊥ = omega (at_bound known.bids-bids.result.now i hb, hp1b.1, w.if-n_bids-gt0.is) in elim bot [ ]
+             | inr (inl w) ↦ let bot : ⊥ = omega (at_bound known.asks-asks.result.now j ha, hp1a.1, w.if-n_asks-gt0.is) in elim bot [ ]
+             | inr (inr w) ↦
+                 let h1 = bid-sorted-le known.bids-bids.result.now 0 i w.element-bids.value b hv.2 omega w.element-bids.is hb in
+                 let h2 = ask-sorted-le known.asks-asks.result.now 0 j w.element-asks.value a hv.3 omega w.element-asks.is ha in
+                 grind (signed, h1, h2, w.fields_of-bids.is, w.fields_of-asks.is, w.if-price_ticks-price_ticks.is)
+             ]) in
+    let hvc : ValidClearing known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks =
+        ((hfib_b, hfib_a), hp2,
+         subst (λ pr. IndividuallyRational known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now pr) (sym known.in-None.is) hp3,
+         subst (λ pr. MarginallyOptimal known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now pr) (sym known.in-None.is) tt,
+         subst (λ pr. NoUnexecutedCross known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty pr) (sym known.in-None.is) hp5) in
+    let hvc1 = subst (λ b. ValidClearing b known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) known.bids-bids.ensures.value hvc in
+    let hvc2 = subst (λ a. ValidClearing known.args.book.now.0 a known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) known.asks-asks.ensures.value hvc1 in
+    let hvc3 = subst (λ bf. ValidClearing known.args.book.now.0 known.args.book.now.1 bf known.as_slice-af.result.now known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) known.as_slice-bf.ensures.value hvc2 in
+    let hvc4 = subst (λ af. ValidClearing known.args.book.now.0 known.args.book.now.1 known.fields_of-res.bid_fills af known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) known.as_slice-af.ensures.value hvc3 in
+    subst (λ r. ValidClearing known.args.book.now.0 known.args.book.now.1 r.0 r.1 r.2 r.3) (sym known.fields_of-res.is) hvc4
 
 pub verify_clearing-br_bids-preserved : needs.verify_clearing-br_bids-preserved-goal
 verify_clearing-br_bids-preserved known =
@@ -1149,7 +1163,7 @@ verify_clearing-br_bids-preserved known =
             (pw.0, pw.1, pw.2, omega (pw.3, known.u.is), pw.4, pw.5, pw.6,
              grind (signed, pw.7, w.max_unf_bid-is))
         ] in
-    let h6 =
+    (omega (known.u.is, known.br_bids-test.is), inv.1, inv.2, h3, h4, h5,
         elim known.if-fill-gt0-3.branch [
         | inl w ↦
             elim w.if-price-hi.branch [
@@ -1167,8 +1181,7 @@ verify_clearing-br_bids-preserved known =
             | inl hdef ↦ inl (grind (signed, hdef, w.hi-is))
             | inr pw ↦ inr (pw.0, pw.1, pw.2, omega (pw.3, known.u.is), pw.4, pw.5, pw.6, grind (signed, pw.7, w.hi-is))
             ]
-        ] in
-    let h7 =
+        ],
         elim known.if-fill-qty_units.branch [
         | inl w ↦
             elim w.if-price-lo.branch [
@@ -1186,8 +1199,7 @@ verify_clearing-br_bids-preserved known =
             | inl hdef ↦ inl (grind (signed, hdef, w.lo-is))
             | inr pw ↦ inr (pw.0, pw.1, pw.2, omega (pw.3, known.u.is), pw.4, pw.5, pw.6, grind (signed, pw.7, w.lo-is))
             ]
-        ] in
-    (omega (known.u.is, known.br_bids-test.is), inv.1, inv.2, h3, h4, h5, h6, h7)
+        ])
 
 pub verify_clearing-br_asks-preserved : needs.verify_clearing-br_asks-preserved-goal
 verify_clearing-br_asks-preserved known =
@@ -1336,7 +1348,7 @@ verify_clearing-br_asks-preserved known =
             (pw.0, pw.1, pw.2, omega (pw.3, known.v.is), pw.4, pw.5, pw.6,
              grind (signed, pw.7, w.min_unf_ask-is))
         ] in
-    let h9 =
+    (omega (known.v.is, known.br_asks-test.is), inv.1, inv.2, inv.3, inv.4, h5, h6, h7, h8,
         elim known.if-fill-gt0-4.branch [
         | inl w ↦
             elim w.if-price-lo-then-fill-gt0.branch [
@@ -1356,8 +1368,7 @@ verify_clearing-br_asks-preserved known =
             | inr (inl pw) ↦ inr (inl (pw.0, pw.1, pw.2, pw.3, pw.4, pw.5, grind (signed, pw.6, w.lo-is)))
             | inr (inr pw) ↦ inr (inr (pw.0, pw.1, pw.2, omega (pw.3, known.v.is), pw.4, pw.5, pw.6, grind (signed, pw.7, w.lo-is)))
             ]
-        ] in
-    let h10 =
+        ],
         elim known.if-fill-qty_units-2.branch [
         | inl w ↦
             elim w.if-price-hi-then-fill-qty_units.branch [
@@ -1377,14 +1388,19 @@ verify_clearing-br_asks-preserved known =
             | inr (inl pw) ↦ inr (inl (pw.0, pw.1, pw.2, pw.3, pw.4, pw.5, grind (signed, pw.6, w.hi-is)))
             | inr (inr pw) ↦ inr (inr (pw.0, pw.1, pw.2, omega (pw.3, known.v.is), pw.4, pw.5, pw.6, grind (signed, pw.7, w.hi-is)))
             ]
-        ] in
-    (omega (known.v.is, known.br_asks-test.is), inv.1, inv.2, inv.3, inv.4, h5, h6, h7, h8, h9, h10)
+        ])
 
 pub verify_clearing-returns-then-not-has_acc_ask-clause-complete : needs.verify_clearing-returns-then-not-has_acc_ask-clause-complete-goal
 verify_clearing-returns-then-not-has_acc_ask-clause-complete known hvalid =
+    let hv0 = subst (λ r. ValidClearing known.args.book.now.0 known.args.book.now.1 r.0 r.1 r.2 r.3) known.fields_of-res.is hvalid in
+    let hv1 = subst (λ b. ValidClearing b known.args.book.now.1 known.fields_of-res.bid_fills known.fields_of-res.ask_fills known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) (sym known.bids-bids.ensures.value) hv0 in
+    let hv2 = subst (λ a. ValidClearing known.bids-bids.result.now a known.fields_of-res.bid_fills known.fields_of-res.ask_fills known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) (sym known.asks-asks.ensures.value) hv1 in
+    let hv3 = subst (λ bf. ValidClearing known.bids-bids.result.now known.asks-asks.result.now bf known.fields_of-res.ask_fills known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) (sym known.as_slice-bf.ensures.value) hv2 in
+    let hvalid' : ValidClearing known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks =
+        subst (λ af. ValidClearing known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now af known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) (sym known.as_slice-af.ensures.value) hv3 in
     let hbr_b = known.br_bids.invariant in
     let hbr_a = known.br_asks.invariant in
-    let hmass = hvalid.1 in
+    let hmass = hvalid'.1 in
     let hpos : 0 < known.fields_of-res.cleared_qty = omega known.if-cleared_qty-eq0.is in
     let bot : ⊥ =
         elim known.after-if-not-has_acc_bid-2.branch [
@@ -1416,8 +1432,14 @@ verify_clearing-returns-then-p_star-hi-clause-complete known hvalid =
     let hbr_b = known.br_bids.invariant in
     let hbr_a = known.br_asks.invariant in
     let p_star = known.in-Some.field-0 in
-    let hir = subst (λ pr. IndividuallyRational known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now pr) known.in-Some.is hvalid.2 in
-    let hp5 = subst (λ pr. NoUnexecutedCross known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty pr) known.in-Some.is hvalid.4 in
+    let hv0 = subst (λ r. ValidClearing known.args.book.now.0 known.args.book.now.1 r.0 r.1 r.2 r.3) known.fields_of-res.is hvalid in
+    let hv1 = subst (λ b. ValidClearing b known.args.book.now.1 known.fields_of-res.bid_fills known.fields_of-res.ask_fills known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) (sym known.bids-bids.ensures.value) hv0 in
+    let hv2 = subst (λ a. ValidClearing known.bids-bids.result.now a known.fields_of-res.bid_fills known.fields_of-res.ask_fills known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) (sym known.asks-asks.ensures.value) hv1 in
+    let hv3 = subst (λ bf. ValidClearing known.bids-bids.result.now known.asks-asks.result.now bf known.fields_of-res.ask_fills known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) (sym known.as_slice-bf.ensures.value) hv2 in
+    let hvalid' : ValidClearing known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks =
+        subst (λ af. ValidClearing known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now af known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) (sym known.as_slice-af.ensures.value) hv3 in
+    let hir = subst (λ pr. IndividuallyRational known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now pr) known.in-Some.is hvalid'.2 in
+    let hp5 = subst (λ pr. NoUnexecutedCross known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty pr) known.in-Some.is hvalid'.4 in
     let hbr_w = hp5.2.2 in
     let hlo_le_p : known.br_asks.lo ≤ℤ p_star =
         elim hbr_a.9 [
@@ -1469,29 +1491,32 @@ verify_clearing-returns-clause-sound known _ =
     let hbr_a = known.br_asks.invariant in
     let p_star = known.in-Some.field-0 in
     let hpos : 0 < known.fields_of-res.cleared_qty = omega known.if-cleared_qty-eq0.is in
-    let hfib_b = (omega (hp1b.1, hp1b.2),
-        λ idx o f ho hf. hp1b.3 idx o f (omega (at_bound known.bids-bids.result.now idx ho, hp1b.1, known.p1_bids-test.is)) ho hf) in
-    let hfib_a = (omega (hp1a.1, hp1a.2),
-        λ idx o f ho hf. hp1a.3 idx o f (omega (at_bound known.asks-asks.result.now idx ho, hp1a.1, known.p1_asks-test.is)) ho hf) in
+    let hfib_b : SideFillsInBounds known.bids-bids.result.now known.as_slice-bf.result.now =
+        (omega (hp1b.1, hp1b.2),
+         λ idx o f ho hf. hp1b.3 idx o f (omega (at_bound known.bids-bids.result.now idx ho, hp1b.1, known.p1_bids-test.is)) ho hf) in
+    let hfib_a : SideFillsInBounds known.asks-asks.result.now known.as_slice-af.result.now =
+        (omega (hp1a.1, hp1a.2),
+         λ idx o f ho hf. hp1a.3 idx o f (omega (at_bound known.asks-asks.result.now idx ho, hp1a.1, known.p1_asks-test.is)) ho hf) in
     let hk_eq : known.sum_bids.k ≡ length known.as_slice-bf.result.now =
         omega (hsb_inv.0, hsb_inv.2, known.sum_bids-test.is) in
     let hm_eq : known.sum_asks.m ≡ length known.as_slice-af.result.now =
         omega (hsa_inv.0, hsa_inv.2, known.sum_asks-test.is) in
     let hsum_b : sum_nats known.as_slice-bf.result.now ≡ known.fields_of-res.cleared_qty =
         let htk = ap (λ n. take n known.as_slice-bf.result.now) hk_eq ∙ take-length known.as_slice-bf.result.now in
-        sym (ap sum_nats htk) ∙ hsb_inv.3 ∙ known.if-sum_buy-cleared_qty.is in
+        sym (ap sum_nats htk) ∙ sym hsb_inv.3 ∙ known.if-sum_buy-cleared_qty.is in
     let hsum_a : sum_nats known.as_slice-af.result.now ≡ known.fields_of-res.cleared_qty =
         let htk = ap (λ n. take n known.as_slice-af.result.now) hm_eq ∙ take-length known.as_slice-af.result.now in
-        sym (ap sum_nats htk) ∙ hsa_inv.3 ∙ sym known.if-sum_buy-sum_sell.is ∙ known.if-sum_buy-cleared_qty.is in
-    let hp2 = (hsum_b, hsum_a,
-        λ hz. let bot : ⊥ = omega (hpos, hz) in elim bot [ ],
-        λ _. (p_star, known.in-Some.is)) in
-    let hp3 = (
-        λ i o f ho hf hfpos. (hp34b.3 i o f (omega (at_bound known.bids-bids.result.now i ho, hp34b.1, known.p34_bids-test.is)) ho hf).0 hfpos,
-        λ j o f ho hf hfpos. (hp34a.3 j o f (omega (at_bound known.asks-asks.result.now j ho, hp34a.1, known.p34_asks-test.is)) ho hf).0 hfpos) in
-    let hp4 = (
-        λ i o f ho hf hgt. (hp34b.3 i o f (omega (at_bound known.bids-bids.result.now i ho, hp34b.1, known.p34_bids-test.is)) ho hf).1 hgt,
-        λ j o f ho hf hlt. (hp34a.3 j o f (omega (at_bound known.asks-asks.result.now j ho, hp34a.1, known.p34_asks-test.is)) ho hf).1 hlt) in
+        sym (ap sum_nats htk) ∙ sym hsa_inv.3 ∙ sym known.if-sum_buy-sum_sell.is ∙ known.if-sum_buy-cleared_qty.is in
+    let hp2 : MassBalanced known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks =
+        (hsum_b, hsum_a,
+         λ hz. let bot : ⊥ = omega (hpos, hz) in elim bot [ ],
+         λ _. (p_star, known.in-Some.is)) in
+    let hp3 : IndividuallyRational known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now (Some p_star) =
+        (λ i o f ho hf hfpos. (hp34b.3 i o f (omega (at_bound known.bids-bids.result.now i ho, hp34b.1, known.p34_bids-test.is)) ho hf).0 hfpos,
+         λ j o f ho hf hfpos. (hp34a.3 j o f (omega (at_bound known.asks-asks.result.now j ho, hp34a.1, known.p34_asks-test.is)) ho hf).0 hfpos) in
+    let hp4 : MarginallyOptimal known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now (Some p_star) =
+        (λ i o f ho hf hgt. (hp34b.3 i o f (omega (at_bound known.bids-bids.result.now i ho, hp34b.1, known.p34_bids-test.is)) ho hf).1 hgt,
+         λ j o f ho hf hlt. (hp34a.3 j o f (omega (at_bound known.asks-asks.result.now j ho, hp34a.1, known.p34_asks-test.is)) ho hf).1 hlt) in
     let hno_cross : (i j : ℕ) (b a : OrderModel) (fb fa : ℕ) →
         get_elem? known.bids-bids.result.now i ≡ Some b →
         get_elem? known.asks-asks.result.now j ≡ Some a →
@@ -1514,8 +1539,15 @@ verify_clearing-returns-clause-sound known _ =
         (known.if-p_star-lo.is, known.if-p_star-hi.is,
          hbr_a.5,
          λ j o f ho hf. hbr_a.6 j o f (omega (at_bound known.asks-asks.result.now j ho, hbr_a.3, known.br_asks-test.is)) ho hf) in
-    let hp5 = (hpos, hno_cross, (known.br_asks.lo, known.br_asks.hi, hbr)) in
-    ((hfib_b, hfib_a), hp2,
-     subst (λ pr. IndividuallyRational known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now pr) (sym known.in-Some.is) hp3,
-     subst (λ pr. MarginallyOptimal known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now pr) (sym known.in-Some.is) hp4,
-     subst (λ pr. NoUnexecutedCross known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty pr) (sym known.in-Some.is) hp5)
+    let hp5 : NoUnexecutedCross known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty (Some p_star) =
+        (hpos, hno_cross, (known.br_asks.lo, known.br_asks.hi, hbr)) in
+    let hvc : ValidClearing known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks =
+        ((hfib_b, hfib_a), hp2,
+         subst (λ pr. IndividuallyRational known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now pr) (sym known.in-Some.is) hp3,
+         subst (λ pr. MarginallyOptimal known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now pr) (sym known.in-Some.is) hp4,
+         subst (λ pr. NoUnexecutedCross known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty pr) (sym known.in-Some.is) hp5) in
+    let hvc1 = subst (λ b. ValidClearing b known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) known.bids-bids.ensures.value hvc in
+    let hvc2 = subst (λ a. ValidClearing known.args.book.now.0 a known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) known.asks-asks.ensures.value hvc1 in
+    let hvc3 = subst (λ bf. ValidClearing known.args.book.now.0 known.args.book.now.1 bf known.as_slice-af.result.now known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) known.as_slice-bf.ensures.value hvc2 in
+    let hvc4 = subst (λ af. ValidClearing known.args.book.now.0 known.args.book.now.1 known.fields_of-res.bid_fills af known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks) known.as_slice-af.ensures.value hvc3 in
+    subst (λ r. ValidClearing known.args.book.now.0 known.args.book.now.1 r.0 r.1 r.2 r.3) (sym known.fields_of-res.is) hvc4
