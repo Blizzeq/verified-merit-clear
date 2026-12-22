@@ -73,7 +73,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/rattle-bazel-disk-cache
-          key: rattle-bazel-5d91e2df0739-v1
+          key: rattle-bazel-5d91e2df0739-${{ github.run_id }}
+          restore-keys: |
+            rattle-bazel-5d91e2df0739-
 
       - name: Verify host and run Rattle verification script
         env:
@@ -86,4 +88,4 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/rattle-bazel-disk-cache
-          key: rattle-bazel-5d91e2df0739-v1
+          key: rattle-bazel-5d91e2df0739-${{ github.run_id }}

@@ -1,6 +1,4 @@
--- Loop invariants and measures for `merit_clear`.
--- Generated `now.*` field names need confirmation via `bazel run //:merit_clear.dev`
--- on x86-64 Linux.
+-- Loop invariants and termination measures for `merit_clear`.
 
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
@@ -31,7 +29,8 @@ zeros = record {
 abbrev pub check_bids {𝓁} : check_bids-given {𝓁, _}
 check_bids = record {
   bid_outer = λ now.
-    (now.i ≤ length now.bids.now)
+    (now.i ≤ now.n)
+    × (now.n ≡ length now.bids.now)
     × (now.total ≡ sum_qtys (take now.i now.bids.now))
     × (now.total ≤ MAX_TOTAL_QTY)
     × ((a b : ℕ) (oa ob : OrderModel) →
@@ -39,12 +38,13 @@ check_bids = record {
         get_elem? now.bids.now a ≡ Some oa →
         get_elem? now.bids.now b ≡ Some ob →
         BidBefore oa ob × (order_id oa ≢ order_id ob));
-  bid_outer-measure = λ now. length now.bids - now.i;
+  bid_outer-measure = λ now. now.n - now.i;
 
   bid_inner = λ now.
     (now.i < now.j)
-    × (now.j ≤ length now.bids.now)
-    × (now.total ≡ sum_qtys (take (suc now.i) now.bids.now))
+    × (now.j ≤ now.n)
+    × (now.n ≡ length now.bids.now)
+    × (now.total ≡ sum_qtys (take (now.i + 1) now.bids.now))
     × (now.total ≤ MAX_TOTAL_QTY)
     × ((b : ℕ) (oa ob : OrderModel) →
         now.i < b → b < now.j →
@@ -56,13 +56,14 @@ check_bids = record {
         get_elem? now.bids.now a ≡ Some oa →
         get_elem? now.bids.now b ≡ Some ob →
         BidBefore oa ob × (order_id oa ≢ order_id ob));
-  bid_inner-measure = λ now. length now.bids - now.j;
+  bid_inner-measure = λ now. now.n - now.j;
 }
 
 abbrev pub check_asks {𝓁} : check_asks-given {𝓁, _}
 check_asks = record {
   ask_outer = λ now.
-    (now.i ≤ length now.asks.now)
+    (now.i ≤ now.n)
+    × (now.n ≡ length now.asks.now)
     × (now.total ≡ sum_qtys (take now.i now.asks.now))
     × (now.total ≤ MAX_TOTAL_QTY)
     × ((a b : ℕ) (oa ob : OrderModel) →
@@ -70,12 +71,13 @@ check_asks = record {
         get_elem? now.asks.now a ≡ Some oa →
         get_elem? now.asks.now b ≡ Some ob →
         AskBefore oa ob × (order_id oa ≢ order_id ob));
-  ask_outer-measure = λ now. length now.asks - now.i;
+  ask_outer-measure = λ now. now.n - now.i;
 
   ask_inner = λ now.
     (now.i < now.j)
-    × (now.j ≤ length now.asks.now)
-    × (now.total ≡ sum_qtys (take (suc now.i) now.asks.now))
+    × (now.j ≤ now.n)
+    × (now.n ≡ length now.asks.now)
+    × (now.total ≡ sum_qtys (take (now.i + 1) now.asks.now))
     × (now.total ≤ MAX_TOTAL_QTY)
     × ((b : ℕ) (oa ob : OrderModel) →
         now.i < b → b < now.j →
@@ -87,23 +89,27 @@ check_asks = record {
         get_elem? now.asks.now a ≡ Some oa →
         get_elem? now.asks.now b ≡ Some ob →
         AskBefore oa ob × (order_id oa ≢ order_id ob));
-  ask_inner-measure = λ now. length now.asks - now.j;
+  ask_inner-measure = λ now. now.n - now.j;
 }
 
 abbrev pub check_disjoint_ids {𝓁} : check_disjoint_ids-given {𝓁, _}
 check_disjoint_ids = record {
   disj_outer = λ now.
-    (now.i ≤ length now.bids.now)
+    (now.i ≤ now.nb)
+    × (now.nb ≡ length now.bids.now)
+    × (now.na ≡ length now.asks.now)
     × ((a b : ℕ) (ob oa : OrderModel) →
         a < now.i →
         get_elem? now.bids.now a ≡ Some ob →
         get_elem? now.asks.now b ≡ Some oa →
         order_id ob ≢ order_id oa);
-  disj_outer-measure = λ now. length now.bids - now.i;
+  disj_outer-measure = λ now. now.nb - now.i;
 
   disj_inner = λ now.
-    (now.i < length now.bids.now)
-    × (now.j ≤ length now.asks.now)
+    (now.i < now.nb)
+    × (now.j ≤ now.na)
+    × (now.nb ≡ length now.bids.now)
+    × (now.na ≡ length now.asks.now)
     × ((b : ℕ) (ob oa : OrderModel) →
         b < now.j →
         get_elem? now.bids.now now.i ≡ Some ob →
@@ -114,7 +120,7 @@ check_disjoint_ids = record {
         get_elem? now.bids.now a ≡ Some ob →
         get_elem? now.asks.now b ≡ Some oa →
         order_id ob ≢ order_id oa);
-  disj_inner-measure = λ now. length now.asks - now.j;
+  disj_inner-measure = λ now. now.na - now.j;
 }
 
 -- Each iteration zeroes `bid_rem` or `ask_rem`, advancing `bi` or `ai` (or both).
@@ -142,9 +148,9 @@ clear = record {
         × (now.last_ask_idx < now.n_asks)
         × (now.last_bid_idx ≤ now.bi)
         × (now.last_ask_idx ≤ now.ai)
-        × ((fb : ℕ) × get_elem? now.bid_fills now.last_bid_idx ≡ Some fb × (0 < fb))
-        × ((fa : ℕ) × get_elem? now.ask_fills now.last_ask_idx ≡ Some fa × (0 < fa))
-        × ((ab : OrderModel) (aa : OrderModel) →
+        × ((fb : ℕ) × (get_elem? now.bid_fills now.last_bid_idx ≡ Some fb) × (0 < fb))
+        × ((fa : ℕ) × (get_elem? now.ask_fills now.last_ask_idx ≡ Some fa) × (0 < fa))
+        × ((ab aa : OrderModel) →
             get_elem? now.bids.now now.last_bid_idx ≡ Some ab →
             get_elem? now.asks.now now.last_ask_idx ≡ Some aa →
             order_price aa ≤ℤ order_price ab)
@@ -155,7 +161,8 @@ clear = record {
         × ((k : ℕ) (a : OrderModel) (fa : ℕ) →
             get_elem? now.asks.now k ≡ Some a →
             get_elem? now.ask_fills k ≡ Some fa →
-            (0 < fa → k ≤ now.last_ask_idx)));
+            (0 < fa → k ≤ now.last_ask_idx)))
+    × ((now.cleared_qty ≡ 0) → (now.bi ≡ 0) × (now.ai ≡ 0));
   match_loop-measure = λ now. (now.n_bids - now.bi) + (now.n_asks - now.ai);
 }
 
@@ -164,6 +171,8 @@ abbrev pub verify_clearing {𝓁} : verify_clearing-given {𝓁, _}
 verify_clearing = record {
   p1_bids = λ now.
     (now.i ≤ now.n_bids)
+    × (now.n_bids ≡ length now.bids.now)
+    × (now.n_bids ≡ length now.bf.now)
     × ((idx : ℕ) (o : OrderModel) (f : ℕ) →
         idx < now.i →
         get_elem? now.bids.now idx ≡ Some o →
@@ -173,6 +182,8 @@ verify_clearing = record {
 
   p1_asks = λ now.
     (now.j ≤ now.n_asks)
+    × (now.n_asks ≡ length now.asks.now)
+    × (now.n_asks ≡ length now.af.now)
     × ((idx : ℕ) (o : OrderModel) (f : ℕ) →
         idx < now.j →
         get_elem? now.asks.now idx ≡ Some o →
@@ -182,18 +193,32 @@ verify_clearing = record {
 
   sum_bids = λ now.
     (now.k ≤ now.n_bids)
+    × (now.n_bids ≡ length now.bids.now)
+    × (now.n_bids ≡ length now.bf.now)
     × (now.sum_buy ≡ sum_nats (take now.k now.bf.now))
-    × (now.sum_buy ≤ sum_qtys (take now.k now.bids.now));
+    × (now.sum_buy ≤ sum_qtys (take now.k now.bids.now))
+    × ((idx : ℕ) (o : OrderModel) (f : ℕ) →
+        get_elem? now.bids.now idx ≡ Some o →
+        get_elem? now.bf.now idx ≡ Some f →
+        f ≤ order_qty o);
   sum_bids-measure = λ now. now.n_bids - now.k;
 
   sum_asks = λ now.
     (now.m ≤ now.n_asks)
+    × (now.n_asks ≡ length now.asks.now)
+    × (now.n_asks ≡ length now.af.now)
     × (now.sum_sell ≡ sum_nats (take now.m now.af.now))
-    × (now.sum_sell ≤ sum_qtys (take now.m now.asks.now));
+    × (now.sum_sell ≤ sum_qtys (take now.m now.asks.now))
+    × ((idx : ℕ) (o : OrderModel) (f : ℕ) →
+        get_elem? now.asks.now idx ≡ Some o →
+        get_elem? now.af.now idx ≡ Some f →
+        f ≤ order_qty o);
   sum_asks-measure = λ now. now.n_asks - now.m;
 
   p34_bids = λ now.
     (now.bi ≤ now.n_bids)
+    × (now.n_bids ≡ length now.bids.now)
+    × (now.n_bids ≡ length now.bf.now)
     × ((idx : ℕ) (o : OrderModel) (f : ℕ) →
         idx < now.bi →
         get_elem? now.bids.now idx ≡ Some o →
@@ -204,6 +229,8 @@ verify_clearing = record {
 
   p34_asks = λ now.
     (now.ai ≤ now.n_asks)
+    × (now.n_asks ≡ length now.asks.now)
+    × (now.n_asks ≡ length now.af.now)
     × ((idx : ℕ) (o : OrderModel) (f : ℕ) →
         idx < now.ai →
         get_elem? now.asks.now idx ≡ Some o →
@@ -214,6 +241,8 @@ verify_clearing = record {
 
   br_bids = λ now.
     (now.u ≤ now.n_bids)
+    × (now.n_bids ≡ length now.bids.now)
+    × (now.n_bids ≡ length now.bf.now)
     × ((idx : ℕ) (o : OrderModel) (f : ℕ) →
         idx < now.u →
         get_elem? now.bids.now idx ≡ Some o →
@@ -222,11 +251,32 @@ verify_clearing = record {
          × (f < order_qty o →
             (now.has_unf_bid ≡ true)
             × (order_price o ≤ℤ now.max_unf_bid)
-            × (order_price o ≤ℤ now.lo))));
+            × (order_price o ≤ℤ now.lo))))
+    × ((now.has_acc_bid ≡ true) →
+        (idx : ℕ) × (o : OrderModel) × (f : ℕ) ×
+        (idx < now.u) × (get_elem? now.bids.now idx ≡ Some o) ×
+        (get_elem? now.bf.now idx ≡ Some f) × (0 < f))
+    × ((now.has_unf_bid ≡ true) →
+        (idx : ℕ) × (o : OrderModel) × (f : ℕ) ×
+        (idx < now.u) × (get_elem? now.bids.now idx ≡ Some o) ×
+        (get_elem? now.bf.now idx ≡ Some f) × (f < order_qty o) ×
+        (order_price o ≡ now.max_unf_bid))
+    × ((now.hi ≡ pos 500000) ⊎
+        ((idx : ℕ) × (o : OrderModel) × (f : ℕ) ×
+         (idx < now.u) × (get_elem? now.bids.now idx ≡ Some o) ×
+         (get_elem? now.bf.now idx ≡ Some f) × (0 < f) × (order_price o ≡ now.hi)))
+    × ((now.lo ≡ pos 0 -ℤ pos 50000) ⊎
+        ((idx : ℕ) × (o : OrderModel) × (f : ℕ) ×
+         (idx < now.u) × (get_elem? now.bids.now idx ≡ Some o) ×
+         (get_elem? now.bf.now idx ≡ Some f) × (f < order_qty o) × (order_price o ≡ now.lo)));
   br_bids-measure = λ now. now.n_bids - now.u;
 
   br_asks = λ now.
     (now.v ≤ now.n_asks)
+    × (now.n_bids ≡ length now.bids.now)
+    × (now.n_bids ≡ length now.bf.now)
+    × (now.n_asks ≡ length now.asks.now)
+    × (now.n_asks ≡ length now.af.now)
     × ((idx : ℕ) (o : OrderModel) (f : ℕ) →
         get_elem? now.bids.now idx ≡ Some o →
         get_elem? now.bf.now idx ≡ Some f →
@@ -243,6 +293,29 @@ verify_clearing = record {
          × (f < order_qty o →
             (now.has_unf_ask ≡ true)
             × (now.min_unf_ask ≤ℤ order_price o)
-            × (now.hi ≤ℤ order_price o))));
+            × (now.hi ≤ℤ order_price o))))
+    × ((now.has_acc_ask ≡ true) →
+        (idx : ℕ) × (o : OrderModel) × (f : ℕ) ×
+        (idx < now.v) × (get_elem? now.asks.now idx ≡ Some o) ×
+        (get_elem? now.af.now idx ≡ Some f) × (0 < f))
+    × ((now.has_unf_ask ≡ true) →
+        (idx : ℕ) × (o : OrderModel) × (f : ℕ) ×
+        (idx < now.v) × (get_elem? now.asks.now idx ≡ Some o) ×
+        (get_elem? now.af.now idx ≡ Some f) × (f < order_qty o) ×
+        (order_price o ≡ now.min_unf_ask))
+    × ((now.lo ≡ pos 0 -ℤ pos 50000)
+        ⊎ ((idx : ℕ) × (o : OrderModel) × (f : ℕ) ×
+           (get_elem? now.bids.now idx ≡ Some o) ×
+           (get_elem? now.bf.now idx ≡ Some f) × (f < order_qty o) × (order_price o ≡ now.lo))
+        ⊎ ((idx : ℕ) × (o : OrderModel) × (f : ℕ) ×
+           (idx < now.v) × (get_elem? now.asks.now idx ≡ Some o) ×
+           (get_elem? now.af.now idx ≡ Some f) × (0 < f) × (order_price o ≡ now.lo)))
+    × ((now.hi ≡ pos 500000)
+        ⊎ ((idx : ℕ) × (o : OrderModel) × (f : ℕ) ×
+           (get_elem? now.bids.now idx ≡ Some o) ×
+           (get_elem? now.bf.now idx ≡ Some f) × (0 < f) × (order_price o ≡ now.hi))
+        ⊎ ((idx : ℕ) × (o : OrderModel) × (f : ℕ) ×
+           (idx < now.v) × (get_elem? now.asks.now idx ≡ Some o) ×
+           (get_elem? now.af.now idx ≡ Some f) × (f < order_qty o) × (order_price o ≡ now.hi)));
   br_asks-measure = λ now. now.n_asks - now.v;
 }
