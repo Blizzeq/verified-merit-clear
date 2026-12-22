@@ -1,0 +1,13 @@
+"""Bazel module for verified-merit-clear.
+
+Point `path` below at the `rattle/` subdirectory inside a bootstrapped
+x86-64 Linux checkout of https://github.com/anthropics/rattle (commit
+3237c1496bb7566637d2bacf51c67d8c984d4e56 or compatible), or pass a
+module override via scripts/verify_on_linux.sh with RATTLE_ROOT set.
+"""
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "../rattle/rattle",
+)

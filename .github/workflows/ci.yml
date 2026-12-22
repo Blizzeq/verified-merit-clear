@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_experimental_rattle_docker:
+        description: "Run optional experimental Rattle/AnTT build via unofficial dmitriiz/rattle image"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  python-oracle:
+    name: Python oracle (ruff, mypy, pytest, demo)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "python/uv.lock"
+
+      - name: Install Python 3.12 and locked dependencies
+        run: |
+          uv python install 3.12
+          uv sync --frozen --extra dev --python 3.12
+
+      - name: Lint with ruff
+        run: uv run --frozen --extra dev ruff check .
+
+      - name: Type-check with mypy
+        run: uv run --frozen --extra dev mypy src
+
+      - name: Run unit, property, and differential tests
+        run: uv run --frozen --extra dev pytest -v
+
+      - name: Run demo and verify buggy baseline counterexamples
+        run: uv run --frozen --extra dev python -m verified_merit_clear.demo
+
+      - name: Syntax-check Linux verification script
+        working-directory: .
+        run: bash -n scripts/verify_on_linux.sh
+
+  rattle-docker-experimental:
+    name: Experimental Rattle check (unofficial Docker, manual only)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_experimental_rattle_docker == true
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 90
+    # Unofficial community image (no public Dockerfile, low pull count).
+    # Runs only on explicit manual dispatch with read-only permissions and zero secrets.
+    # Never marked continue-on-error so unverified Rattle/AnTT proofs cannot look green.
+    container:
+      image: docker.io/dmitriiz/rattle@sha256:5d91e2df0739b9cf20e796fa23d7b18a548431472e8bbff7022b156f0b732471
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify host and run Rattle verification script
+        env:
+          RATTLE_ROOT: /opt/rattle
+        run: ./scripts/verify_on_linux.sh

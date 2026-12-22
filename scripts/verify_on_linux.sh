@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Runs Rattle + AnTT verification on x86-64 Linux without modifying tracked files.
+# Usage: RATTLE_ROOT=/path/to/anthropics/rattle ./scripts/verify_on_linux.sh
+
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+RATTLE_ROOT="${RATTLE_ROOT:-}"
+
+fail() {
+    echo "ERROR: $*" >&2
+    exit 1
+}
+
+info() {
+    echo "==> $*"
+}
+
+if [[ "$(uname -s)" != "Linux" || "$(uname -m)" != "x86_64" ]]; then
+    fail "Rattle verification requires x86_64 Linux (got $(uname -s) $(uname -m)). See docs/RUN_ON_LINUX.md."
+fi
+
+if [[ -z "$RATTLE_ROOT" ]]; then
+    fail "Set RATTLE_ROOT to your bootstrapped anthropics/rattle checkout (the directory containing rattle/ and antt/)."
+fi
+
+if [[ ! -f "$RATTLE_ROOT/rattle/bazel/rules.bzl" ]]; then
+    fail "Expected $RATTLE_ROOT/rattle/bazel/rules.bzl to exist."
+fi
+
+BAZEL_BIN="${BAZEL_BIN:-bazel}"
+if ! command -v "$BAZEL_BIN" >/dev/null 2>&1; then
+    if command -v bazelisk >/dev/null 2>&1; then
+        BAZEL_BIN="bazelisk"
+    else
+        fail "Neither bazel nor bazelisk found in PATH."
+    fi
+fi
+
+BAZEL_OVERRIDE_ARGS=("--override_module=rattle=$RATTLE_ROOT/rattle")
+
+info "Using Bazel: $($BAZEL_BIN --version)"
+info "Using Rattle root: $RATTLE_ROOT/rattle"
+
+cd "$REPO_ROOT"
+
+info "Step 1/6: Building and proving //:merit_clear and O3 //:merit_clear_cli"
+"$BAZEL_BIN" build "${BAZEL_OVERRIDE_ARGS[@]}" //:merit_clear //:merit_clear_cli
+
+info "Step 2/6: Running Rattle unit test suite (//:merit_clear_tests)"
+"$BAZEL_BIN" test "${BAZEL_OVERRIDE_ARGS[@]}" --test_output=all //:merit_clear_tests
+
+info "Step 3/6: Running verified O3 CLI binary"
+CLI_OUT="$("$REPO_ROOT/bazel-bin/merit_clear_cli")"
+echo "$CLI_OUT"
+echo "$CLI_OUT" | grep -q "negative_price_wind: cleared_qty=10000 clearing_price_ticks=-3000 verify_clearing=true" \
+    || fail "Unexpected negative_price_wind output from merit_clear_cli"
+echo "$CLI_OUT" | grep -q "marginal_tie_partial: cleared_qty=5000 clearing_price_ticks=4500 verify_clearing=true" \
+    || fail "Unexpected marginal_tie_partial output from merit_clear_cli"
+echo "$CLI_OUT" | grep -q "no_cross: cleared_qty=0 clearing_price_ticks=None verify_clearing=true" \
+    || fail "Unexpected no_cross output from merit_clear_cli"
+
+info "Step 4/6: Checking for unexpected axioms in bazel-bin/*.verdict.axioms"
+AXIOM_FILES="$(find "$REPO_ROOT/bazel-bin" -maxdepth 2 -name '*.verdict.axioms' 2>/dev/null || true)"
+if [[ -n "$AXIOM_FILES" ]]; then
+    for af in $AXIOM_FILES; do
+        echo "Inspecting $af:"
+        cat "$af"
+        if [[ -s "$af" ]]; then
+            fail "Non-empty verdict axioms file found: $af (expected zero axioms)"
+        fi
+    done
+else
+    echo "No *.verdict.axioms files emitted (expected when BUILD.bazel declares zero axioms)."
+fi
+
+info "Step 5/6: Negative mutation check (planting off-by-one bug in temp workspace)"
+MUT_DIR="$(mktemp -d)"
+cleanup() {
+    rm -rf "$MUT_DIR"
+}
+trap cleanup EXIT
+
+cp -R "$REPO_ROOT/." "$MUT_DIR/"
+rm -rf "$MUT_DIR/bazel-"* "$MUT_DIR/.git" 2>/dev/null || true
+
+# Flip `<` to `<=` so equal-price marginal orders stop clearing (should fail proof).
+python3 - "$MUT_DIR/src/lib.rt" <<'PY'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+needle = "if bids[bi].price_ticks < asks[ai].price_ticks {"
+replacement = "if bids[bi].price_ticks <= asks[ai].price_ticks {"
+if text.count(needle) != 1:
+    raise SystemExit(f"Expected exactly 1 occurrence of mutation needle, found {text.count(needle)}")
+path.write_text(text.replace(needle, replacement, 1), encoding="utf-8")
+PY
+
+MUT_LOG="$(mktemp)"
+if (cd "$MUT_DIR" && "$BAZEL_BIN" build "${BAZEL_OVERRIDE_ARGS[@]}" //:merit_clear >"$MUT_LOG" 2>&1); then
+    cat "$MUT_LOG" >&2 || true
+    rm -f "$MUT_LOG"
+    fail "Negative mutation check FAILED: proof accepted planted off-by-one bug!"
+else
+    echo "Negative mutation check PASSED: proof rejected planted off-by-one bug."
+    rm -f "$MUT_LOG"
+fi
+
+info "Step 6/6: Independent AnTT recheck on a fresh ANTT_CACHE_DIR"
+FRESH_CACHE="$(mktemp -d)"
+if ANTT_BIN="$(command -v antt-core || command -v antt || true)" && [[ -n "$ANTT_BIN" ]]; then
+    echo "Found AnTT binary: $ANTT_BIN"
+    "$BAZEL_BIN" build "${BAZEL_OVERRIDE_ARGS[@]}" --action_env="ANTT_CACHE_DIR=$FRESH_CACHE" //:merit_clear
+    echo "Independent fresh-cache rebuild succeeded."
+else
+    echo "SKIPPED standalone antt-core invocation (binary not in PATH); re-running Bazel build with --action_env ANTT_CACHE_DIR."
+    "$BAZEL_BIN" build "${BAZEL_OVERRIDE_ARGS[@]}" --action_env="ANTT_CACHE_DIR=$FRESH_CACHE" //:merit_clear
+fi
+rm -rf "$FRESH_CACHE"
+
+info "ALL x86-64 Rattle verification steps completed."

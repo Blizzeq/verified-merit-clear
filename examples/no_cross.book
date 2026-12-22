@@ -1,0 +1,6 @@
+# Synthetic day-ahead auction: no crossing between demand and supply
+# Format: <B|A> <order_id> <price_ticks> <qty_units>
+B 1 3200 2500
+B 2 2800 3000
+A 10 3500 2000
+A 11 4200 3500

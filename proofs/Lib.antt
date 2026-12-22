@@ -1,0 +1,83 @@
+-- Inductive helper lemmas and default tactic for `merit_clear`.
+-- Not yet checked on x86-64 Linux. `needs.<fn>-*` records belong here once
+-- `bazel run //:merit_clear.dev` prints the generated obligations.
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Numbers.Integers.Signed use signed
+from Rattle.core.specs.Lemmas.Unsafe.Elements use
+    at_back, at_bound, at_front, at_set, at_set_other, at_set_same, at_take,
+    drop_next, has_some, take_next
+from Rattle.merit_clear.specs use
+    IsMidpoint, OrderModel, order_qty, sum_nats, sum_qtys
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤,
+    ◌*ℤ◌, ◌++◌, ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌<◌, ◌<ℤ◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌⊎◌
+from native.List use elements, get_elem?, get_or, lengths, set
+from std.List use append-nil, append_assoc
+from std.Path use ap, subst, sym, ◌∙◌
+
+pub sum_nats-append :
+    (xs ys : List ℕ) → sum_nats (xs ++ ys) ≡ sum_nats xs + sum_nats ys
+sum_nats-append [] ys = omega
+sum_nats-append (x ∷ xs) ys =
+    let ih = sum_nats-append xs ys in
+    omega ih
+
+pub sum_qtys-append :
+    (xs ys : List OrderModel) → sum_qtys (xs ++ ys) ≡ sum_qtys xs + sum_qtys ys
+sum_qtys-append [] ys = omega
+sum_qtys-append (o ∷ xs) ys =
+    let ih = sum_qtys-append xs ys in
+    omega ih
+
+pub sum_nats-singleton : (x : ℕ) → sum_nats [ x ] ≡ x
+sum_nats-singleton x = omega
+
+pub sum_nats-set :
+    (xs : List ℕ) (i new_val old_val : ℕ) →
+    get_elem? xs i ≡ Some old_val →
+    sum_nats (set xs i new_val) + old_val ≡ sum_nats xs + new_val
+sum_nats-set [] _ _ _ h = grind only h
+sum_nats-set (x ∷ xs) zero new_val old_val h =
+    let eq : x ≡ old_val = grind only h in
+    omega eq
+sum_nats-set (x ∷ xs) (suc i) new_val old_val h =
+    let ih = sum_nats-set xs i new_val old_val h in
+    omega ih
+
+pub sum_nats-take-suc :
+    (xs : List ℕ) (i v : ℕ) →
+    get_elem? xs i ≡ Some v →
+    sum_nats (take (suc i) xs) ≡ sum_nats (take i xs) + v
+sum_nats-take-suc xs i v h =
+    let step : take (suc i) xs ≡ take i xs ++ [ v ] =
+        grind (take_next, h) in
+    ap sum_nats step ∙ sum_nats-append (take i xs) [ v ] ∙ omega
+
+-- Pins `IsMidpoint` uniquely so any proof matches Python `lo + (hi - lo) // 2`.
+-- Uses `grind` because plain `omega` ignores `RattleIntegers.Integer`; confirm on Linux.
+pub midpoint-unique :
+    (lo hi p q : ℤ) →
+    IsMidpoint lo hi p →
+    IsMidpoint lo hi q →
+    p ≡ q
+midpoint-unique lo hi p q hp hq =
+    grind (signed, hp.0, hp.1, hp.2, hp.3, hq.0, hq.1, hq.2, hq.3)
+
+-- Confirm imported lemma names (`auto`, `signed`, `append-nil`, `append_assoc`) on Linux.
+pub ruleset default_tactic = (
+    auto,
+    signed,
+    append-nil,
+    append_assoc,
+    sum_nats-append,
+    sum_qtys-append,
+    sum_nats-singleton,
+    sum_nats-take-suc,
+    midpoint-unique
+)

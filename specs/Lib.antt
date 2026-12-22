@@ -1,0 +1,271 @@
+-- AnTT specs mirroring python/src/verified_merit_clear/model.py and clearing.py.
+-- Definitions use `abbrev pub` so contracts and tactics can unfold them.
+-- Not yet checked on x86-64 Linux.
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, drop, eqb, false,
+    leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤,
+    ◌*◌, ◌*ℤ◌, ◌++◌, ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+from native.List use get_elem?
+pub from native.List use get_or
+
+-- 1 tick = 0.01 EUR/MWh; 1 unit = 0.01 MWh.
+-- `pos 0 -ℤ pos 50000` avoids naming a specific negative integer constructor.
+abbrev pub MIN_PRICE_TICKS : ℤ
+MIN_PRICE_TICKS = pos 0 -ℤ pos 50000
+
+abbrev pub MAX_PRICE_TICKS : ℤ
+MAX_PRICE_TICKS = pos 500000
+
+abbrev pub MAX_TOTAL_QTY : ℕ
+MAX_TOTAL_QTY = 1000000000000
+
+-- Flat tuple (order_id, price_ticks, qty_units).
+abbrev pub OrderModel : Type 0
+OrderModel = ℕ × ℤ × ℕ
+
+abbrev pub order_id : OrderModel → ℕ
+order_id o = o.0
+
+abbrev pub order_price : OrderModel → ℤ
+order_price o = o.1
+
+abbrev pub order_qty : OrderModel → ℕ
+order_qty o = o.2
+
+abbrev pub in_price_range : ℤ → Type 0
+in_price_range p = (MIN_PRICE_TICKS ≤ℤ p) × (p ≤ℤ MAX_PRICE_TICKS)
+
+-- Bids descending by price, asks ascending by price; ties ascending by order_id.
+abbrev pub BidBefore : OrderModel → OrderModel → Type 0
+BidBefore a b =
+    (order_price b <ℤ order_price a)
+    ⊎ ((order_price a ≡ order_price b) × (order_id a < order_id b))
+
+abbrev pub AskBefore : OrderModel → OrderModel → Type 0
+AskBefore a b =
+    (order_price a <ℤ order_price b)
+    ⊎ ((order_price a ≡ order_price b) × (order_id a < order_id b))
+
+abbrev pub AllOrdersValid : List OrderModel → Type 0
+AllOrdersValid os =
+    (i : ℕ) (o : OrderModel) →
+        get_elem? os i ≡ Some o →
+        (0 < order_qty o) × in_price_range (order_price o)
+
+abbrev pub BidsSorted : List OrderModel → Type 0
+BidsSorted os =
+    (i j : ℕ) (a b : OrderModel) →
+        i < j →
+        get_elem? os i ≡ Some a →
+        get_elem? os j ≡ Some b →
+        BidBefore a b
+
+abbrev pub AsksSorted : List OrderModel → Type 0
+AsksSorted os =
+    (i j : ℕ) (a b : OrderModel) →
+        i < j →
+        get_elem? os i ≡ Some a →
+        get_elem? os j ≡ Some b →
+        AskBefore a b
+
+abbrev pub UniqueIdsWithin : List OrderModel → Type 0
+UniqueIdsWithin os =
+    (i j : ℕ) (a b : OrderModel) →
+        get_elem? os i ≡ Some a →
+        get_elem? os j ≡ Some b →
+        order_id a ≡ order_id b →
+        i ≡ j
+
+abbrev pub DisjointIds : List OrderModel → List OrderModel → Type 0
+DisjointIds bs as =
+    (i j : ℕ) (b a : OrderModel) →
+        get_elem? bs i ≡ Some b →
+        get_elem? as j ≡ Some a →
+        order_id b ≢ order_id a
+
+abbrev pub sum_nats : List ℕ → ℕ
+sum_nats [] = 0
+sum_nats (x ∷ xs) = x + sum_nats xs
+
+abbrev pub sum_qtys : List OrderModel → ℕ
+sum_qtys [] = 0
+sum_qtys (o ∷ os) = order_qty o + sum_qtys os
+
+abbrev pub BookValid : List OrderModel → List OrderModel → Type 0
+BookValid bids asks =
+    AllOrdersValid bids
+    × AllOrdersValid asks
+    × BidsSorted bids
+    × AsksSorted asks
+    × UniqueIdsWithin bids
+    × UniqueIdsWithin asks
+    × DisjointIds bids asks
+    × (sum_qtys bids ≤ MAX_TOTAL_QTY)
+    × (sum_qtys asks ≤ MAX_TOTAL_QTY)
+
+-- Division-free form of `p = lo + (hi - lo) / 2` for `lo <= hi`.
+-- Avoids depending on a signed-division operator name and matches both
+-- Python `//` and Rust/Rattle truncating `/` even when `lo` and `hi` are negative.
+abbrev pub IsMidpoint : ℤ → ℤ → ℤ → Type 0
+IsMidpoint lo hi p =
+    (lo ≤ℤ p)
+    × (p ≤ℤ hi)
+    × (pos 2 *ℤ (p -ℤ lo) ≤ℤ (hi -ℤ lo))
+    × ((hi -ℤ lo) <ℤ pos 2 *ℤ ((p -ℤ lo) +ℤ pos 1))
+
+-- P1 fill bounds and matching lengths.
+abbrev pub SideFillsInBounds : List OrderModel → List ℕ → Type 0
+SideFillsInBounds orders fills =
+    (length fills ≡ length orders)
+    × ((i : ℕ) (o : OrderModel) (f : ℕ) →
+        get_elem? orders i ≡ Some o →
+        get_elem? fills i ≡ Some f →
+        f ≤ order_qty o)
+
+abbrev pub FillsInBounds :
+    List OrderModel → List OrderModel → List ℕ → List ℕ → Type 0
+FillsInBounds bids asks bf af =
+    SideFillsInBounds bids bf × SideFillsInBounds asks af
+
+-- P2 mass balance and zero-clear price consistency.
+abbrev pub MassBalanced :
+    List ℕ → List ℕ → ℕ → Option ℤ → Type 0
+MassBalanced bf af cleared price =
+    (sum_nats bf ≡ cleared)
+    × (sum_nats af ≡ cleared)
+    × ((cleared ≡ 0) → (price ≡ None))
+    × ((0 < cleared) → (p : ℤ) × (price ≡ Some p))
+
+-- P3 individual rationality.
+abbrev pub IndividuallyRational :
+    List OrderModel → List OrderModel → List ℕ → List ℕ → Option ℤ → Type 0
+IndividuallyRational bids asks bf af price =
+    elim price [
+      None ↦
+        ((i : ℕ) (f : ℕ) → get_elem? bf i ≡ Some f → f ≡ 0)
+        × ((j : ℕ) (f : ℕ) → get_elem? af j ≡ Some f → f ≡ 0)
+    | Some p ↦
+        ((i : ℕ) (o : OrderModel) (f : ℕ) →
+            get_elem? bids i ≡ Some o →
+            get_elem? bf i ≡ Some f →
+            0 < f →
+            p ≤ℤ order_price o)
+        × ((j : ℕ) (o : OrderModel) (f : ℕ) →
+            get_elem? asks j ≡ Some o →
+            get_elem? af j ≡ Some f →
+            0 < f →
+            order_price o ≤ℤ p)
+    ]
+
+-- P4 strict marginal optimality.
+abbrev pub MarginallyOptimal :
+    List OrderModel → List OrderModel → List ℕ → List ℕ → Option ℤ → Type 0
+MarginallyOptimal bids asks bf af price =
+    elim price [
+      None ↦ ⊤
+    | Some p ↦
+        ((i : ℕ) (o : OrderModel) (f : ℕ) →
+            get_elem? bids i ≡ Some o →
+            get_elem? bf i ≡ Some f →
+            p <ℤ order_price o →
+            f ≡ order_qty o)
+        × ((j : ℕ) (o : OrderModel) (f : ℕ) →
+            get_elem? asks j ≡ Some o →
+            get_elem? af j ≡ Some f →
+            order_price o <ℤ p →
+            f ≡ order_qty o)
+    ]
+
+-- Valid price bracket `[lo, hi]` with `lo <= p <= hi`.
+abbrev pub PriceInBracket :
+    List OrderModel → List OrderModel → List ℕ → List ℕ → ℤ → ℤ → ℤ → Type 0
+PriceInBracket bids asks bf af lo hi p =
+    (lo ≤ℤ p)
+    × (p ≤ℤ hi)
+    × ((i : ℕ) (o : OrderModel) (f : ℕ) →
+        get_elem? bids i ≡ Some o →
+        get_elem? bf i ≡ Some f →
+        (0 < f → hi ≤ℤ order_price o)
+        × (f < order_qty o → order_price o ≤ℤ lo))
+    × ((j : ℕ) (o : OrderModel) (f : ℕ) →
+        get_elem? asks j ≡ Some o →
+        get_elem? af j ≡ Some f →
+        (0 < f → order_price o ≤ℤ lo)
+        × (f < order_qty o → hi ≤ℤ order_price o))
+
+-- P5 no unexecuted profitable cross (plus valid bracket when cleared > 0).
+abbrev pub NoUnexecutedCross :
+    List OrderModel → List OrderModel → List ℕ → List ℕ → ℕ → Option ℤ → Type 0
+NoUnexecutedCross bids asks bf af cleared price =
+    elim price [
+      None ↦
+        (cleared ≡ 0)
+        × ((i j : ℕ) (b a : OrderModel) →
+            get_elem? bids i ≡ Some b →
+            get_elem? asks j ≡ Some a →
+            order_price b <ℤ order_price a)
+    | Some p ↦
+        (0 < cleared)
+        × ((i j : ℕ) (b a : OrderModel) (fb fa : ℕ) →
+            get_elem? bids i ≡ Some b →
+            get_elem? asks j ≡ Some a →
+            get_elem? bf i ≡ Some fb →
+            get_elem? af j ≡ Some fa →
+            fb < order_qty b →
+            fa < order_qty a →
+            order_price b <ℤ order_price a)
+        × ((lo : ℤ) × (hi : ℤ) × PriceInBracket bids asks bf af lo hi p)
+    ]
+
+-- Witnesses that `lo` and `hi` are attained by actual accepted or unfilled orders.
+abbrev pub TightBracket :
+    List OrderModel → List OrderModel → List ℕ → List ℕ → ℤ → ℤ → Type 0
+TightBracket bids asks bf af lo hi =
+    (((j : ℕ) × (a : OrderModel) × (fa : ℕ) ×
+        (get_elem? asks j ≡ Some a) × (get_elem? af j ≡ Some fa) × (0 < fa) × (order_price a ≡ lo))
+     ⊎ ((i : ℕ) × (b : OrderModel) × (fb : ℕ) ×
+        (get_elem? bids i ≡ Some b) × (get_elem? bf i ≡ Some fb) × (fb < order_qty b) × (order_price b ≡ lo)))
+    × (((i : ℕ) × (b : OrderModel) × (fb : ℕ) ×
+        (get_elem? bids i ≡ Some b) × (get_elem? bf i ≡ Some fb) × (0 < fb) × (order_price b ≡ hi))
+     ⊎ ((j : ℕ) × (a : OrderModel) × (fa : ℕ) ×
+        (get_elem? asks j ≡ Some a) × (get_elem? af j ≡ Some fa) × (fa < order_qty a) × (order_price a ≡ hi)))
+
+abbrev pub ExactClearingPrice :
+    List OrderModel → List OrderModel → List ℕ → List ℕ → ℕ → Option ℤ → Type 0
+ExactClearingPrice bids asks bf af cleared price =
+    elim price [
+      None ↦ cleared ≡ 0
+    | Some p ↦
+        (0 < cleared)
+        × ((lo : ℤ) × (hi : ℤ)
+            × PriceInBracket bids asks bf af lo hi p
+            × TightBracket bids asks bf af lo hi
+            × IsMidpoint lo hi p)
+    ]
+
+abbrev pub ValidClearing :
+    List OrderModel → List OrderModel → List ℕ → List ℕ → ℕ → Option ℤ → Type 0
+ValidClearing bids asks bf af cleared price =
+    FillsInBounds bids asks bf af
+    × MassBalanced bf af cleared price
+    × IndividuallyRational bids asks bf af price
+    × MarginallyOptimal bids asks bf af price
+    × NoUnexecutedCross bids asks bf af cleared price
+
+-- Entries before `idx` are filled, after `idx` are zero, at `idx` fill + rem = qty.
+abbrev pub PrefixFillShape :
+    List OrderModel → List ℕ → ℕ → ℕ → Type 0
+PrefixFillShape orders fills idx rem =
+    (length fills ≡ length orders)
+    × ((k : ℕ) (o : OrderModel) (f : ℕ) →
+        get_elem? orders k ≡ Some o →
+        get_elem? fills k ≡ Some f →
+        ((k < idx → f ≡ order_qty o)
+         × (k ≡ idx → f + rem ≡ order_qty o)
+         × (idx < k → f ≡ 0)))
+
+abbrev pub is_some_price : Option ℤ → Bool
+is_some_price None = false
+is_some_price (Some _) = true

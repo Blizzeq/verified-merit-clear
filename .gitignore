@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+dist/
+build/
+
+# Bazel / Rattle / AnTT
+bazel-*
+user.bazelrc
+.cache/
+*.antt.cache
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+*.swp

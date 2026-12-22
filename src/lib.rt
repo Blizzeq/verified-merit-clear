@@ -1,0 +1,609 @@
+// Fixed-point pay-as-clear auction clearing core (no unsafe, floats, or iterators).
+// Not yet compiled or proved on x86-64 Linux; see docs/RUN_ON_LINUX.md.
+
+#![targets("x86_64-linux")]
+#![total]
+
+use std::marker::Model;
+
+// 1 tick = 0.01 EUR/MWh; 1 unit = 0.01 MWh.
+pub const MIN_PRICE_TICKS: i64 = -50_000;
+pub const MAX_PRICE_TICKS: i64 = 500_000;
+// Keeps every side total well below u64::MAX (~1.84e19) with >1.8e7x headroom.
+pub const MAX_TOTAL_QTY: u64 = 1_000_000_000_000;
+
+#[derive(Drop)]
+pub struct Order {
+    pub order_id: u64,
+    pub price_ticks: i64,
+    pub qty_units: u64,
+    ghost positive_qty: { 0 < qty_units },
+    ghost price_bounds: { specs.in_price_range price_ticks },
+}
+
+impl Model for Order {
+    ghost Value = { specs.OrderModel };
+    ghost Order = { λ id price qty. (id, price, qty) };
+}
+
+// Private fields prevent callers from breaking sorting, uniqueness, or sum bounds.
+#[derive(Drop)]
+pub struct Book {
+    bids: Vec<Order>,
+    asks: Vec<Order>,
+    ghost valid: { specs.BookValid bids asks },
+}
+
+impl Model for Book {
+    ghost Value = { List specs.OrderModel × List specs.OrderModel };
+    ghost Book = { λ bids asks. (bids, asks) };
+}
+
+#[derive(Drop)]
+pub struct ClearResult {
+    pub bid_fills: Vec<u64>,
+    pub ask_fills: Vec<u64>,
+    pub cleared_qty: u64,
+    pub clearing_price_ticks: Option<i64>,
+}
+
+impl Model for ClearResult {
+    ghost Value = { List ℕ × List ℕ × ℕ × Option ℤ };
+    ghost ClearResult = { λ bf af cleared price. (bf, af, cleared, price) };
+}
+
+impl Book {
+    pub fn bids(&self) -> &[Order]
+        ensures { result.now ≡ self.now.0 }
+    {
+        self.bids.as_slice()
+    }
+
+    pub fn asks(&self) -> &[Order]
+        ensures { result.now ≡ self.now.1 }
+    {
+        self.asks.as_slice()
+    }
+}
+
+pub fn try_new_order(order_id: u64, price_ticks: i64, qty_units: u64) -> Option<Order>
+    ensures hit {
+        (o : specs.OrderModel) → result ≡ Some o →
+            (o.0 ≡ order_id) × (o.1 ≡ price_ticks) × (o.2 ≡ qty_units)
+            × (0 < qty_units) × specs.in_price_range price_ticks
+    }
+{
+    if qty_units == 0 {
+        return None;
+    }
+    if price_ticks < MIN_PRICE_TICKS || price_ticks > MAX_PRICE_TICKS {
+        return None;
+    }
+    Some(Order {
+        order_id,
+        price_ticks,
+        qty_units,
+    })
+}
+
+// Bids descending by price, ties ascending by order_id.
+fn check_bids(bids: &[Order]) -> bool
+    ensures {
+        result ≡ true →
+            specs.AllOrdersValid bids.now
+            × specs.BidsSorted bids.now
+            × specs.UniqueIdsWithin bids.now
+            × (specs.sum_qtys bids.now ≤ types.MAX_TOTAL_QTY)
+    }
+{
+    let n = bids.len();
+    let mut total: u64 = 0;
+    let mut i: usize = 0;
+    'bid_outer: while i < n {
+        let q = bids[i].qty_units;
+        if q > MAX_TOTAL_QTY || total > MAX_TOTAL_QTY - q {
+            return false;
+        }
+        total += q;
+
+        let mut j: usize = i + 1;
+        'bid_inner: while j < n {
+            if bids[i].order_id == bids[j].order_id {
+                return false;
+            }
+            if bids[i].price_ticks < bids[j].price_ticks {
+                return false;
+            }
+            if bids[i].price_ticks == bids[j].price_ticks && bids[i].order_id > bids[j].order_id {
+                return false;
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+    true
+}
+
+// Asks ascending by price, ties ascending by order_id.
+fn check_asks(asks: &[Order]) -> bool
+    ensures {
+        result ≡ true →
+            specs.AllOrdersValid asks.now
+            × specs.AsksSorted asks.now
+            × specs.UniqueIdsWithin asks.now
+            × (specs.sum_qtys asks.now ≤ types.MAX_TOTAL_QTY)
+    }
+{
+    let n = asks.len();
+    let mut total: u64 = 0;
+    let mut i: usize = 0;
+    'ask_outer: while i < n {
+        let q = asks[i].qty_units;
+        if q > MAX_TOTAL_QTY || total > MAX_TOTAL_QTY - q {
+            return false;
+        }
+        total += q;
+
+        let mut j: usize = i + 1;
+        'ask_inner: while j < n {
+            if asks[i].order_id == asks[j].order_id {
+                return false;
+            }
+            if asks[i].price_ticks > asks[j].price_ticks {
+                return false;
+            }
+            if asks[i].price_ticks == asks[j].price_ticks && asks[i].order_id > asks[j].order_id {
+                return false;
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+    true
+}
+
+fn check_disjoint_ids(bids: &[Order], asks: &[Order]) -> bool
+    ensures { result ≡ true → specs.DisjointIds bids.now asks.now }
+{
+    let nb = bids.len();
+    let na = asks.len();
+    let mut i: usize = 0;
+    'disj_outer: while i < nb {
+        let bid_id = bids[i].order_id;
+        let mut j: usize = 0;
+        'disj_inner: while j < na {
+            if bid_id == asks[j].order_id {
+                return false;
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+    true
+}
+
+pub fn try_new_book(bids: Vec<Order>, asks: Vec<Order>) -> Option<Book>
+    ensures {
+        elim result [
+          None ↦ ⊤
+        | Some b ↦ (b.0 ≡ bids) × (b.1 ≡ asks) × specs.BookValid bids asks
+        ]
+    }
+{
+    if !check_bids(bids.as_slice()) {
+        return None;
+    }
+    if !check_asks(asks.as_slice()) {
+        return None;
+    }
+    if !check_disjoint_ids(bids.as_slice(), asks.as_slice()) {
+        return None;
+    }
+    Some(Book { bids, asks })
+}
+
+// Because hi - lo >= 0, truncating `/` matches Python `//` even for negative prices.
+pub fn midpoint_price(lo: i64, hi: i64) -> i64
+    requires bounds { specs.in_price_range lo × specs.in_price_range hi × (lo ≤ℤ hi) }
+    ensures midpoint { specs.IsMidpoint lo hi result }
+{
+    lo + (hi - lo) / 2
+}
+
+fn zeros(n: usize) -> Vec<u64>
+    ensures len { length result ≡ n }
+    ensures all_zero { (i : ℕ) → i < n → specs.get_or result i 0 ≡ 0 }
+{
+    let mut out = Vec::new();
+    let mut i: usize = 0;
+    'zero_loop: while i < n {
+        out.push(0);
+        i += 1;
+    }
+    out
+}
+
+// Two-pointer uniform-price clearing under P1-P5 and the tight midpoint rule.
+pub fn clear(book: &Book) -> ClearResult
+    ensures p1_bounds {
+        specs.FillsInBounds book.now.0 book.now.1 result.0 result.1
+    }
+    ensures p2_mass_balance {
+        specs.MassBalanced result.0 result.1 result.2 result.3
+    }
+    ensures p3_rational {
+        specs.IndividuallyRational book.now.0 book.now.1 result.0 result.1 result.3
+    }
+    ensures p4_optimal {
+        specs.MarginallyOptimal book.now.0 book.now.1 result.0 result.1 result.3
+    }
+    ensures p5_no_cross {
+        specs.NoUnexecutedCross book.now.0 book.now.1 result.0 result.1 result.2 result.3
+    }
+    ensures exact_price {
+        specs.ExactClearingPrice book.now.0 book.now.1 result.0 result.1 result.2 result.3
+    }
+{
+    let bids = book.bids();
+    let asks = book.asks();
+    let n_bids = bids.len();
+    let n_asks = asks.len();
+
+    let mut bid_fills = zeros(n_bids);
+    let mut ask_fills = zeros(n_asks);
+
+    if n_bids == 0 || n_asks == 0 {
+        return ClearResult {
+            bid_fills,
+            ask_fills,
+            cleared_qty: 0,
+            clearing_price_ticks: None,
+        };
+    }
+
+    let mut bi: usize = 0;
+    let mut ai: usize = 0;
+    let mut bid_rem: u64 = bids[0].qty_units;
+    let mut ask_rem: u64 = asks[0].qty_units;
+    let mut cleared_qty: u64 = 0;
+    let mut last_bid_idx: usize = 0;
+    let mut last_ask_idx: usize = 0;
+
+    'match_loop: while bi < n_bids && ai < n_asks {
+        if bids[bi].price_ticks < asks[ai].price_ticks {
+            break;
+        }
+
+        let trade = if bid_rem < ask_rem { bid_rem } else { ask_rem };
+        bid_fills[bi] += trade;
+        ask_fills[ai] += trade;
+        cleared_qty += trade;
+        last_bid_idx = bi;
+        last_ask_idx = ai;
+        bid_rem -= trade;
+        ask_rem -= trade;
+
+        if bid_rem == 0 {
+            bi += 1;
+            if bi < n_bids {
+                bid_rem = bids[bi].qty_units;
+            }
+        }
+        if ask_rem == 0 {
+            ai += 1;
+            if ai < n_asks {
+                ask_rem = asks[ai].qty_units;
+            }
+        }
+    }
+
+    if cleared_qty == 0 {
+        return ClearResult {
+            bid_fills,
+            ask_fills,
+            cleared_qty: 0,
+            clearing_price_ticks: None,
+        };
+    }
+
+    let mut lo = asks[last_ask_idx].price_ticks;
+    if bi < n_bids && bids[bi].price_ticks > lo {
+        lo = bids[bi].price_ticks;
+    }
+
+    let mut hi = bids[last_bid_idx].price_ticks;
+    if ai < n_asks && asks[ai].price_ticks < hi {
+        hi = asks[ai].price_ticks;
+    }
+
+    let clearing_price = midpoint_price(lo, hi);
+
+    ClearResult {
+        bid_fills,
+        ask_fills,
+        cleared_qty,
+        clearing_price_ticks: Some(clearing_price),
+    }
+}
+
+// Independent P1-P5 checker. P1 runs before summing so sums stay bounded by MAX_TOTAL_QTY.
+pub fn verify_clearing(book: &Book, res: &ClearResult) -> bool
+    ensures sound {
+        result ≡ true →
+            specs.ValidClearing
+                book.now.0 book.now.1 res.now.0 res.now.1 res.now.2 res.now.3
+    }
+    ensures complete {
+        specs.ValidClearing
+            book.now.0 book.now.1 res.now.0 res.now.1 res.now.2 res.now.3 →
+            result ≡ true
+    }
+{
+    let bids = book.bids();
+    let asks = book.asks();
+    let bf = res.bid_fills.as_slice();
+    let af = res.ask_fills.as_slice();
+
+    let n_bids = bids.len();
+    let n_asks = asks.len();
+    if bf.len() != n_bids || af.len() != n_asks {
+        return false;
+    }
+
+    // P1 bounds (0 <= fill <= qty).
+    let mut i: usize = 0;
+    'p1_bids: while i < n_bids {
+        if bf[i] > bids[i].qty_units {
+            return false;
+        }
+        i += 1;
+    }
+    let mut j: usize = 0;
+    'p1_asks: while j < n_asks {
+        if af[j] > asks[j].qty_units {
+            return false;
+        }
+        j += 1;
+    }
+
+    // P2 mass balance.
+    let mut sum_buy: u64 = 0;
+    let mut k: usize = 0;
+    'sum_bids: while k < n_bids {
+        sum_buy += bf[k];
+        k += 1;
+    }
+    let mut sum_sell: u64 = 0;
+    let mut m: usize = 0;
+    'sum_asks: while m < n_asks {
+        sum_sell += af[m];
+        m += 1;
+    }
+    if sum_buy != sum_sell || sum_buy != res.cleared_qty {
+        return false;
+    }
+
+    let p_star = match res.clearing_price_ticks {
+        None => {
+            if res.cleared_qty != 0 {
+                return false;
+            }
+            if n_bids > 0 && n_asks > 0 && bids[0].price_ticks >= asks[0].price_ticks {
+                return false;
+            }
+            return true;
+        }
+        Some(p) => {
+            if res.cleared_qty == 0 {
+                return false;
+            }
+            p
+        }
+    };
+
+    // P3 rationality and P4 strict marginal optimality.
+    let mut bi: usize = 0;
+    'p34_bids: while bi < n_bids {
+        let price = bids[bi].price_ticks;
+        let qty = bids[bi].qty_units;
+        let fill = bf[bi];
+        if fill > 0 && price < p_star {
+            return false;
+        }
+        if price > p_star && fill != qty {
+            return false;
+        }
+        bi += 1;
+    }
+    let mut ai: usize = 0;
+    'p34_asks: while ai < n_asks {
+        let price = asks[ai].price_ticks;
+        let qty = asks[ai].qty_units;
+        let fill = af[ai];
+        if fill > 0 && price > p_star {
+            return false;
+        }
+        if price < p_star && fill != qty {
+            return false;
+        }
+        ai += 1;
+    }
+
+    // P5 no unexecuted cross and valid bracket containing p*.
+    let mut has_acc_bid = false;
+    let mut has_acc_ask = false;
+    let mut has_unf_bid = false;
+    let mut has_unf_ask = false;
+    let mut max_unf_bid: i64 = MIN_PRICE_TICKS;
+    let mut min_unf_ask: i64 = MAX_PRICE_TICKS;
+    let mut lo: i64 = MIN_PRICE_TICKS;
+    let mut hi: i64 = MAX_PRICE_TICKS;
+
+    let mut u: usize = 0;
+    'br_bids: while u < n_bids {
+        let price = bids[u].price_ticks;
+        let fill = bf[u];
+        if fill > 0 {
+            has_acc_bid = true;
+            if price < hi {
+                hi = price;
+            }
+        }
+        if fill < bids[u].qty_units {
+            if !has_unf_bid || price > max_unf_bid {
+                max_unf_bid = price;
+            }
+            if price > lo {
+                lo = price;
+            }
+            has_unf_bid = true;
+        }
+        u += 1;
+    }
+
+    let mut v: usize = 0;
+    'br_asks: while v < n_asks {
+        let price = asks[v].price_ticks;
+        let fill = af[v];
+        if fill > 0 {
+            has_acc_ask = true;
+            if price > lo {
+                lo = price;
+            }
+        }
+        if fill < asks[v].qty_units {
+            if !has_unf_ask || price < min_unf_ask {
+                min_unf_ask = price;
+            }
+            if price < hi {
+                hi = price;
+            }
+            has_unf_ask = true;
+        }
+        v += 1;
+    }
+
+    if !has_acc_bid || !has_acc_ask {
+        return false;
+    }
+    if has_unf_bid && has_unf_ask && max_unf_bid >= min_unf_ask {
+        return false;
+    }
+    if lo > hi || p_star < lo || p_star > hi {
+        return false;
+    }
+    true
+}
+
+#[test]
+fn test_negative_midpoint_rounding() {
+    assert!(midpoint_price(-101, -100) == -101);
+    assert!(midpoint_price(-2000, -1000) == -1500);
+    assert!(midpoint_price(-3000, -3000) == -3000);
+    assert!(midpoint_price(100, 103) == 101);
+}
+
+// #[partial] because try_new_order/try_new_book only constrain Some and clear
+// leaves tie-break order unspecified; live builds may need `unproved_tests`.
+#[test]
+#[partial]
+fn test_negative_price_wind() {
+    let mut bids = Vec::new();
+    let mut asks = Vec::new();
+    let Some(b1) = try_new_order(1, 8000, 5000) else { assert!(false); return };
+    let Some(b2) = try_new_order(2, -1000, 4000) else { assert!(false); return };
+    let Some(b3) = try_new_order(3, -3000, 4000) else { assert!(false); return };
+    let Some(b4) = try_new_order(4, -8000, 3000) else { assert!(false); return };
+    bids.push(b1);
+    bids.push(b2);
+    bids.push(b3);
+    bids.push(b4);
+
+    let Some(a1) = try_new_order(101, -15000, 4000) else { assert!(false); return };
+    let Some(a2) = try_new_order(102, -5000, 6000) else { assert!(false); return };
+    let Some(a3) = try_new_order(103, -2500, 5000) else { assert!(false); return };
+    let Some(a4) = try_new_order(104, 1200, 4000) else { assert!(false); return };
+    asks.push(a1);
+    asks.push(a2);
+    asks.push(a3);
+    asks.push(a4);
+
+    let Some(book) = try_new_book(bids, asks) else {
+        assert!(false);
+        return;
+    };
+    let res = clear(&book);
+    assert!(res.cleared_qty == 10000);
+    assert!(res.clearing_price_ticks == Some(-3000));
+    assert!(res.bid_fills[2] == 1000);
+    assert!(res.ask_fills[2] == 0);
+    assert!(verify_clearing(&book, &res));
+}
+
+#[test]
+#[partial]
+fn test_marginal_tie_partial() {
+    // Canonical order of examples/marginal_tie_partial.book (id 8 before id 12).
+    let mut bids = Vec::new();
+    let mut asks = Vec::new();
+    let Some(b1) = try_new_order(5, 7000, 4000) else { assert!(false); return };
+    let Some(b2) = try_new_order(8, 4500, 2500) else { assert!(false); return };
+    let Some(b3) = try_new_order(12, 4500, 3000) else { assert!(false); return };
+    let Some(b4) = try_new_order(15, 3000, 2000) else { assert!(false); return };
+    bids.push(b1);
+    bids.push(b2);
+    bids.push(b3);
+    bids.push(b4);
+
+    let Some(a1) = try_new_order(20, 2000, 3000) else { assert!(false); return };
+    let Some(a2) = try_new_order(22, 4500, 2000) else { assert!(false); return };
+    let Some(a3) = try_new_order(25, 6000, 4000) else { assert!(false); return };
+    asks.push(a1);
+    asks.push(a2);
+    asks.push(a3);
+
+    let Some(book) = try_new_book(bids, asks) else {
+        assert!(false);
+        return;
+    };
+    let res = clear(&book);
+    assert!(res.cleared_qty == 5000);
+    assert!(res.clearing_price_ticks == Some(4500));
+    assert!(res.bid_fills[0] == 4000);
+    assert!(res.bid_fills[1] == 1000);
+    assert!(res.bid_fills[2] == 0);
+    assert!(res.bid_fills[3] == 0);
+    assert!(res.ask_fills[0] == 3000);
+    assert!(res.ask_fills[1] == 2000);
+    assert!(res.ask_fills[2] == 0);
+    assert!(verify_clearing(&book, &res));
+}
+
+#[test]
+#[partial]
+fn test_no_cross() {
+    let mut bids = Vec::new();
+    let mut asks = Vec::new();
+    let Some(b1) = try_new_order(1, 3200, 2500) else { assert!(false); return };
+    let Some(b2) = try_new_order(2, 2800, 3000) else { assert!(false); return };
+    bids.push(b1);
+    bids.push(b2);
+
+    let Some(a1) = try_new_order(10, 3500, 2000) else { assert!(false); return };
+    let Some(a2) = try_new_order(11, 4200, 3500) else { assert!(false); return };
+    asks.push(a1);
+    asks.push(a2);
+
+    let Some(book) = try_new_book(bids, asks) else {
+        assert!(false);
+        return;
+    };
+    let res = clear(&book);
+    assert!(res.cleared_qty == 0);
+    assert!(res.clearing_price_ticks == None);
+    assert!(res.bid_fills[0] == 0);
+    assert!(res.bid_fills[1] == 0);
+    assert!(res.ask_fills[0] == 0);
+    assert!(res.ask_fills[1] == 0);
+    assert!(verify_clearing(&book, &res));
+}

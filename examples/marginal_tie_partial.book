@@ -1,0 +1,10 @@
+# Synthetic day-ahead auction: marginal price tie with partial fill
+# Intentionally unsorted to exercise canonical sorting (price, order_id)
+# Format: <B|A> <order_id> <price_ticks> <qty_units>
+B 12 4500 3000
+B 5 7000 4000
+B 8 4500 2500
+B 15 3000 2000
+A 22 4500 2000
+A 20 2000 3000
+A 25 6000 4000

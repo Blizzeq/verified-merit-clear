@@ -1,0 +1,11 @@
+# Synthetic day-ahead auction: wind oversupply clearing at a negative price
+# Format: <B|A> <order_id> <price_ticks> <qty_units>
+# 1 price tick = 0.01 EUR/MWh | 1 qty unit = 0.01 MWh
+B 1 8000 5000
+B 2 -1000 4000
+B 3 -3000 4000
+B 4 -8000 3000
+A 101 -15000 4000
+A 102 -5000 6000
+A 103 -2500 5000
+A 104 1200 4000

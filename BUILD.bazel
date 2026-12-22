@@ -1,0 +1,32 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary", "rattle_library", "rattle_test")
+
+# Core verified library: #![total], #![targets("x86_64-linux")], zero unsafe,
+# zero floats, zero iterator adapters. Explicit srcs keeps src/main.rt out of
+# the library glob so both targets can live cleanly in the root package.
+rattle_library(
+    name = "merit_clear",
+    srcs = ["src/lib.rt"],
+    deps = ["@rattle//library/std"],
+)
+
+# Runs #[test] functions inside src/lib.rt against the proved library.
+rattle_test(
+    name = "merit_clear_tests",
+    size = "small",
+    crate = ":merit_clear",
+)
+
+# Thin CLI binary in #![dialect(Rust)] that calls the verified library for
+# auction clearing and invariant checking. specs and proofs are empty here so
+# they do not collide with Rattle.merit_clear.crate.needs / given.
+rattle_binary(
+    name = "merit_clear_cli",
+    o3 = True,
+    proofs = [],
+    specs = [],
+    srcs = ["src/main.rt"],
+    deps = [
+        ":merit_clear",
+        "@rattle//library/std",
+    ],
+)

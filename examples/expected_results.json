@@ -1,0 +1,149 @@
+{
+  "marginal_tie_partial.book": {
+    "ask_fills": [
+      {
+        "fill_units": 3000,
+        "order_id": 20,
+        "price_ticks": 2000,
+        "qty_units": 3000
+      },
+      {
+        "fill_units": 2000,
+        "order_id": 22,
+        "price_ticks": 4500,
+        "qty_units": 2000
+      },
+      {
+        "fill_units": 0,
+        "order_id": 25,
+        "price_ticks": 6000,
+        "qty_units": 4000
+      }
+    ],
+    "bid_fills": [
+      {
+        "fill_units": 4000,
+        "order_id": 5,
+        "price_ticks": 7000,
+        "qty_units": 4000
+      },
+      {
+        "fill_units": 1000,
+        "order_id": 8,
+        "price_ticks": 4500,
+        "qty_units": 2500
+      },
+      {
+        "fill_units": 0,
+        "order_id": 12,
+        "price_ticks": 4500,
+        "qty_units": 3000
+      },
+      {
+        "fill_units": 0,
+        "order_id": 15,
+        "price_ticks": 3000,
+        "qty_units": 2000
+      }
+    ],
+    "cleared_qty": 5000,
+    "clearing_price_ticks": 4500,
+    "price_bracket_ticks": [
+      4500,
+      4500
+    ]
+  },
+  "negative_price_wind.book": {
+    "ask_fills": [
+      {
+        "fill_units": 4000,
+        "order_id": 101,
+        "price_ticks": -15000,
+        "qty_units": 4000
+      },
+      {
+        "fill_units": 6000,
+        "order_id": 102,
+        "price_ticks": -5000,
+        "qty_units": 6000
+      },
+      {
+        "fill_units": 0,
+        "order_id": 103,
+        "price_ticks": -2500,
+        "qty_units": 5000
+      },
+      {
+        "fill_units": 0,
+        "order_id": 104,
+        "price_ticks": 1200,
+        "qty_units": 4000
+      }
+    ],
+    "bid_fills": [
+      {
+        "fill_units": 5000,
+        "order_id": 1,
+        "price_ticks": 8000,
+        "qty_units": 5000
+      },
+      {
+        "fill_units": 4000,
+        "order_id": 2,
+        "price_ticks": -1000,
+        "qty_units": 4000
+      },
+      {
+        "fill_units": 1000,
+        "order_id": 3,
+        "price_ticks": -3000,
+        "qty_units": 4000
+      },
+      {
+        "fill_units": 0,
+        "order_id": 4,
+        "price_ticks": -8000,
+        "qty_units": 3000
+      }
+    ],
+    "cleared_qty": 10000,
+    "clearing_price_ticks": -3000,
+    "price_bracket_ticks": [
+      -3000,
+      -3000
+    ]
+  },
+  "no_cross.book": {
+    "ask_fills": [
+      {
+        "fill_units": 0,
+        "order_id": 10,
+        "price_ticks": 3500,
+        "qty_units": 2000
+      },
+      {
+        "fill_units": 0,
+        "order_id": 11,
+        "price_ticks": 4200,
+        "qty_units": 3500
+      }
+    ],
+    "bid_fills": [
+      {
+        "fill_units": 0,
+        "order_id": 1,
+        "price_ticks": 3200,
+        "qty_units": 2500
+      },
+      {
+        "fill_units": 0,
+        "order_id": 2,
+        "price_ticks": 2800,
+        "qty_units": 3000
+      }
+    ],
+    "cleared_qty": 0,
+    "clearing_price_ticks": null,
+    "price_bracket_ticks": null
+  }
+}

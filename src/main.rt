@@ -1,0 +1,68 @@
+// Thin #![dialect(Rust)] CLI running the three examples/*.book scenarios
+// through the verified `merit_clear` library. Not yet compiled on x86-64 Linux.
+
+#![dialect(Rust)]
+#![targets("x86_64-linux")]
+
+use merit_clear::{clear, try_new_book, try_new_order, verify_clearing, Order};
+
+fn run_scenario(name: &str, bids: Vec<Order>, asks: Vec<Order>) {
+    let Some(book) = try_new_book(bids, asks) else {
+        println!("{name}: invalid book (domain/sort/uniqueness check failed)");
+        return;
+    };
+    let res = clear(&book);
+    let ok = verify_clearing(&book, &res);
+    match res.clearing_price_ticks {
+        Some(p) => println!(
+            "{name}: cleared_qty={} clearing_price_ticks={} verify_clearing={ok}",
+            res.cleared_qty, p
+        ),
+        None => println!(
+            "{name}: cleared_qty={} clearing_price_ticks=None verify_clearing={ok}",
+            res.cleared_qty
+        ),
+    }
+}
+
+fn push_order(out: &mut Vec<Order>, id: u64, price_ticks: i64, qty_units: u64) {
+    if let Some(order) = try_new_order(id, price_ticks, qty_units) {
+        out.push(order);
+    }
+}
+
+fn main() {
+    // examples/negative_price_wind.book
+    let mut b1 = Vec::new();
+    push_order(&mut b1, 1, 8000, 5000);
+    push_order(&mut b1, 2, -1000, 4000);
+    push_order(&mut b1, 3, -3000, 4000);
+    push_order(&mut b1, 4, -8000, 3000);
+    let mut a1 = Vec::new();
+    push_order(&mut a1, 101, -15000, 4000);
+    push_order(&mut a1, 102, -5000, 6000);
+    push_order(&mut a1, 103, -2500, 5000);
+    push_order(&mut a1, 104, 1200, 4000);
+    run_scenario("negative_price_wind", b1, a1);
+
+    // examples/marginal_tie_partial.book (canonical order)
+    let mut b2 = Vec::new();
+    push_order(&mut b2, 5, 7000, 4000);
+    push_order(&mut b2, 8, 4500, 2500);
+    push_order(&mut b2, 12, 4500, 3000);
+    push_order(&mut b2, 15, 3000, 2000);
+    let mut a2 = Vec::new();
+    push_order(&mut a2, 20, 2000, 3000);
+    push_order(&mut a2, 22, 4500, 2000);
+    push_order(&mut a2, 25, 6000, 4000);
+    run_scenario("marginal_tie_partial", b2, a2);
+
+    // examples/no_cross.book
+    let mut b3 = Vec::new();
+    push_order(&mut b3, 1, 3200, 2500);
+    push_order(&mut b3, 2, 2800, 3000);
+    let mut a3 = Vec::new();
+    push_order(&mut a3, 10, 3500, 2000);
+    push_order(&mut a3, 11, 4200, 3500);
+    run_scenario("no_cross", b3, a3);
+}

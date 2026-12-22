@@ -1,0 +1,6 @@
+# Local Bazel configuration for verified-merit-clear.
+# Replace or override the Rattle checkout path in MODULE.bazel (or via
+# scripts/verify_on_linux.sh, which sets it from RATTLE_ROOT) before running
+# `bazel build` on x86-64 Linux.
+common --enable_bzlmod
+try-import %workspace%/user.bazelrc
