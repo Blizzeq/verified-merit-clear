@@ -13,11 +13,11 @@ from Rattle.merit_clear.specs use
     IsMidpoint, OrderModel, order_qty, sum_nats, sum_qtys
 from RattleGenerated.Prelude use
     Bool, List, None, Option, Some, [], cond, drop, eqb, false,
-    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ⊥,
     ◌*ℤ◌, ◌++◌, ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌<◌, ◌<ℤ◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌⊎◌
 from native.List use
     get_elem?, get_elem?-eq-get_or, get_or, get_or-append,
-    get_or-append_right, get_or-eq_default, length-append, set, take-length
+    get_or-append_right, get_or-eq_default, length-append, set, take-length, take-nil
 from std.List use append-nil, append_assoc
 from std.Path use ap, subst, sym, ◌∙◌
 
@@ -73,7 +73,7 @@ sum_qtys-take-next xs i o h =
 
 pub sum_qtys-take-le :
     (xs : List OrderModel) (k : ℕ) → sum_qtys (take k xs) ≤ sum_qtys xs
-sum_qtys-take-le [] _ = omega
+sum_qtys-take-le [] k = grind (take-nil)
 sum_qtys-take-le (_ ∷ _) zero = omega
 sum_qtys-take-le (o ∷ xs) (suc k) =
     let ih = sum_qtys-take-le xs k in
@@ -123,7 +123,9 @@ pub pos-of-sum-pos :
     (xs : List ℕ) →
     0 < sum_nats xs →
     (k : ℕ) × (v : ℕ) × (get_elem? xs k ≡ Some v) × (0 < v)
-pos-of-sum-pos [] h = omega h
+pos-of-sum-pos [] h =
+    let bot : ⊥ = omega h in
+    elim bot []
 pos-of-sum-pos (x ∷ xs) h =
     elim x [
       zero ↦
@@ -137,13 +139,13 @@ pub get_or-append-single :
     k < length xs + 1 →
     ((j : ℕ) → j < length xs → get_or xs j d ≡ v) →
     get_or (xs ++ [ v ]) k d ≡ v
-get_or-append-single xs v k d hk hxs =
-    elim (ltb k (length xs)) [
-      true ↦ grind (get_or-append, hxs, hk)
-    | false ↦
-        let heq : k ≡ length xs = grind hk in
-        grind (get_or-append_right, heq)
-    ]
+get_or-append-single [] v zero _ _ _ = refl
+get_or-append-single [] _ (suc k) _ hk _ =
+    let bot : ⊥ = omega hk in
+    elim bot []
+get_or-append-single (x ∷ xs) v zero d _ hxs = hxs zero omega
+get_or-append-single (x ∷ xs) v (suc k) d hk hxs =
+    get_or-append-single xs v k d (omega hk) (λ j hj. hxs (suc j) (omega hj))
 
 pub midpoint-unique :
     (lo hi p q : ℤ) →

@@ -18,6 +18,7 @@ dev = [
 ]
 
 [project.scripts]
+merit-clear = "verified_merit_clear.cli:main"
 merit-clear-demo = "verified_merit_clear.demo:main"
 
 [tool.hatch.build.targets.wheel]
