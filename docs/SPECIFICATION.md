@@ -70,13 +70,12 @@ From `examples/expected_results.json` (checked by `pytest` and `python -m verifi
 | `marginal_tie_partial.book` | `5000` (50.00 MWh) | `4500` (45.00 EUR/MWh) | `[4500, 4500]` | Bid `8` fills `1000/2500`; bid `12` fills `0/3000`; bid `15` fills `0/2000` |
 | `no_cross.book` | `0` | `null` | `null` | All fills `0` |
 
-## Rattle proof layout and live-build checklist
+## Rattle proof layout and live-build status
 
 `specs/Lib.antt` uses `abbrev pub` (never opaque `pub`), explicit imports, and `pos 0 -ℤ pos 50000` for negative literals. `proofs/Invariants.antt` covers `zeros`, `check_bids`, `check_asks`, `check_disjoint_ids`, `clear`, and `verify_clearing`. `proofs/Lib.antt` defines `sum_nats-append`, `sum_qtys-append`, `sum_nats-singleton`, `sum_nats-set`, `sum_nats-take-suc`, `midpoint-unique`, and `default_tactic` with zero `sorry` or custom axioms.
 
-Items that need a live `bazel run //:merit_clear.dev` run on x86-64 Linux to finalize.
+Live status from GitHub Actions run `51190216415` (`dmitriiz/rattle`, commit `ee3b3ab`).
 
-1. Generated record field names in `proofs/Invariants.antt` (for example `now.bids.now`, `now.bf.now`, `now.p_star`).
-2. Any `needs.<fn>-*` obligation proofs not discharged automatically by `default_tactic`.
-3. Exact imported lemma names (`auto`, `signed`, `append-nil`, `append_assoc`, `take_next`), `grind (signed, ...)` on `midpoint-unique`, and `Model` tuple behavior in `src/lib.rt`.
-4. Whether the three `#[partial]` unit tests inside `#![total]` compile cleanly under `//:merit_clear_tests` or need `unproved_tests` / a separate test crate.
+1. Passed `@rattle//bazel:checked_logic`, `@rattle//bazel:checked_linux_logic`, `@rattle//library/{core,os,alloc,heap,std}`, `//:merit_clear.contracts`, `specs/Lib.antt`, `proofs/Invariants.antt`, and `proofs/Lib.antt` (including `midpoint-unique`).
+2. Remaining step is closing the generated `needs.<fn>-*` obligation proofs in `proofs/Lib.antt` emitted by `//:merit_clear.tests.theorem` for `check_bids`, `check_asks`, `check_disjoint_ids`, `zeros`, `clear`, and `verify_clearing`.
+3. Once those goals close, run the `#[partial]` unit tests, negative mutation check, `verdict.axioms` check, and fresh `ANTT_CACHE_DIR` recheck in `scripts/verify_on_linux.sh`.
