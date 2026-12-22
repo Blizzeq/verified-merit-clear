@@ -125,7 +125,7 @@ pub pos-of-sum-pos :
     (k : ℕ) × (v : ℕ) × (get_elem? xs k ≡ Some v) × (0 < v)
 pos-of-sum-pos [] h =
     let bot : ⊥ = omega h in
-    elim bot []
+    elim bot [ ]
 pos-of-sum-pos (x ∷ xs) h =
     elim x [
       zero ↦
@@ -142,7 +142,7 @@ pub get_or-append-single :
 get_or-append-single [] v zero _ _ _ = refl
 get_or-append-single [] _ (suc k) _ hk _ =
     let bot : ⊥ = omega hk in
-    elim bot []
+    elim bot [ ]
 get_or-append-single (x ∷ xs) v zero d _ hxs = hxs zero omega
 get_or-append-single (x ∷ xs) v (suc k) d hk hxs =
     get_or-append-single xs v k d (omega hk) (λ j hj. hxs (suc j) (omega hj))
