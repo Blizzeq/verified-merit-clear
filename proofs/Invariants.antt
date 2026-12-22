@@ -209,6 +209,7 @@ verify_clearing = record {
     × (now.n_bids ≡ length now.bf.now)
     × (now.sum_buy ≡ sum_nats (take now.k now.bf.now))
     × (now.sum_buy ≤ sum_qtys (take now.k now.bids.now))
+    × (sum_qtys now.bids.now ≤ MAX_TOTAL_QTY)
     × ((idx : ℕ) (o : OrderModel) (f : ℕ) →
         get_elem? now.bids.now idx ≡ Some o →
         get_elem? now.bf.now idx ≡ Some f →
@@ -221,6 +222,7 @@ verify_clearing = record {
     × (now.n_asks ≡ length now.af.now)
     × (now.sum_sell ≡ sum_nats (take now.m now.af.now))
     × (now.sum_sell ≤ sum_qtys (take now.m now.asks.now))
+    × (sum_qtys now.asks.now ≤ MAX_TOTAL_QTY)
     × ((idx : ℕ) (o : OrderModel) (f : ℕ) →
         get_elem? now.asks.now idx ≡ Some o →
         get_elem? now.af.now idx ≡ Some f →

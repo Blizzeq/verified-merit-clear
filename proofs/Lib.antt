@@ -10,7 +10,8 @@ from Rattle.core.specs.Lemmas.Unsafe.Elements use
     at_back, at_bound, at_end, at_front, at_set, at_set_other, at_set_same,
     at_take, drop_next, has_some, take_next
 from Rattle.merit_clear.specs use
-    IsMidpoint, OrderModel, order_qty, sum_nats, sum_qtys
+    AsksSorted, BidsSorted, BookValid, IsMidpoint, MAX_TOTAL_QTY, OrderModel,
+    order_price, order_qty, sum_nats, sum_qtys
 from RattleGenerated.Prelude use
     Bool, List, None, Option, Some, [], cond, drop, eqb, false,
     inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤,
@@ -78,6 +79,65 @@ sum_qtys-take-le (_ ∷ _) zero = omega
 sum_qtys-take-le (o ∷ xs) (suc k) =
     let ih = sum_qtys-take-le xs k in
     omega ih
+
+pub sum_qtys-take-step-le :
+    (os : List OrderModel) (k : ℕ) (o : OrderModel) →
+    get_elem? os k ≡ Some o →
+    sum_qtys (take k os) + order_qty o ≤ sum_qtys os
+sum_qtys-take-step-le os k o h =
+    let step = sum_qtys-take-next os k o h in
+    let le = sum_qtys-take-le os (k + 1) in
+    omega (step, le)
+
+pub sum_nats-take-le-sum_qtys :
+    (os : List OrderModel) (fs : List ℕ) (k : ℕ) →
+    length fs ≡ length os →
+    ((i : ℕ) (o : OrderModel) (f : ℕ) →
+        get_elem? os i ≡ Some o →
+        get_elem? fs i ≡ Some f →
+        f ≤ order_qty o) →
+    sum_nats (take k fs) ≤ sum_qtys (take k os)
+sum_nats-take-le-sum_qtys [] [] _ _ _ = omega
+sum_nats-take-le-sum_qtys [] (_ ∷ _) _ h _ = grind only h
+sum_nats-take-le-sum_qtys (_ ∷ _) [] _ h _ = grind only h
+sum_nats-take-le-sum_qtys (_ ∷ _) (_ ∷ _) zero _ _ = omega
+sum_nats-take-le-sum_qtys (o ∷ os) (f ∷ fs) (suc k) hlen hle =
+    let head_le : f ≤ order_qty o = hle zero o f refl refl in
+    let ih = sum_nats-take-le-sum_qtys os fs k (omega hlen)
+            (λ i oi fi ho hf. hle (suc i) oi fi ho hf) in
+    omega (head_le, ih)
+
+pub bid-sorted-le :
+    (bids : List OrderModel) (i j : ℕ) (bi bj : OrderModel) →
+    BidsSorted bids →
+    i ≤ j →
+    get_elem? bids i ≡ Some bi →
+    get_elem? bids j ≡ Some bj →
+    order_price bj ≤ℤ order_price bi
+bid-sorted-le bids i j bi bj hsort hij hbi hbj =
+    grind (signed, hsort, hij, hbi, hbj)
+
+pub ask-sorted-le :
+    (asks : List OrderModel) (i j : ℕ) (ai aj : OrderModel) →
+    AsksSorted asks →
+    i ≤ j →
+    get_elem? asks i ≡ Some ai →
+    get_elem? asks j ≡ Some aj →
+    order_price ai ≤ℤ order_price aj
+ask-sorted-le asks i j ai aj hsort hij hai haj =
+    grind (signed, hsort, hij, hai, haj)
+
+pub book-sum_bids-le :
+    (bids asks : List OrderModel) →
+    BookValid bids asks →
+    sum_qtys bids ≤ MAX_TOTAL_QTY
+book-sum_bids-le _ _ hv = hv.7
+
+pub book-sum_asks-le :
+    (bids asks : List OrderModel) →
+    BookValid bids asks →
+    sum_qtys asks ≤ MAX_TOTAL_QTY
+book-sum_asks-le _ _ hv = hv.8
 
 pub sum_nats-le-sum_qtys :
     (os : List OrderModel) (fs : List ℕ) →
@@ -182,7 +242,13 @@ pub ruleset default_tactic = (
     sum_nats-take-next,
     sum_qtys-take-next,
     sum_qtys-take-le,
+    sum_qtys-take-step-le,
     sum_nats-le-sum_qtys,
+    sum_nats-take-le-sum_qtys,
+    bid-sorted-le,
+    ask-sorted-le,
+    book-sum_bids-le,
+    book-sum_asks-le,
     all-zero-sum,
     all-zero-elem,
     pos-of-sum-pos,
