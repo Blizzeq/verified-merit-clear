@@ -55,12 +55,14 @@ impl Model for ClearResult {
 impl Book {
     pub fn bids(&self) -> &[Order]
         ensures { result.now ≡ self.now.0 }
+        ensures valid { specs.BookValid self.now.0 self.now.1 }
     {
         self.bids.as_slice()
     }
 
     pub fn asks(&self) -> &[Order]
         ensures { result.now ≡ self.now.1 }
+        ensures valid { specs.BookValid self.now.0 self.now.1 }
     {
         self.asks.as_slice()
     }

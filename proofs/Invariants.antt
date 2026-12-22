@@ -33,6 +33,9 @@ check_bids = record {
     × (now.n ≡ length now.bids.now)
     × (now.total ≡ sum_qtys (take now.i now.bids.now))
     × (now.total ≤ MAX_TOTAL_QTY)
+    × ((a : ℕ) (oa : OrderModel) →
+        a < now.i → get_elem? now.bids.now a ≡ Some oa →
+        (0 < order_qty oa) × in_price_range (order_price oa))
     × ((a b : ℕ) (oa ob : OrderModel) →
         a < now.i → a < b →
         get_elem? now.bids.now a ≡ Some oa →
@@ -46,6 +49,9 @@ check_bids = record {
     × (now.n ≡ length now.bids.now)
     × (now.total ≡ sum_qtys (take (now.i + 1) now.bids.now))
     × (now.total ≤ MAX_TOTAL_QTY)
+    × ((a : ℕ) (oa : OrderModel) →
+        a < now.i + 1 → get_elem? now.bids.now a ≡ Some oa →
+        (0 < order_qty oa) × in_price_range (order_price oa))
     × ((b : ℕ) (oa ob : OrderModel) →
         now.i < b → b < now.j →
         get_elem? now.bids.now now.i ≡ Some oa →
@@ -66,6 +72,9 @@ check_asks = record {
     × (now.n ≡ length now.asks.now)
     × (now.total ≡ sum_qtys (take now.i now.asks.now))
     × (now.total ≤ MAX_TOTAL_QTY)
+    × ((a : ℕ) (oa : OrderModel) →
+        a < now.i → get_elem? now.asks.now a ≡ Some oa →
+        (0 < order_qty oa) × in_price_range (order_price oa))
     × ((a b : ℕ) (oa ob : OrderModel) →
         a < now.i → a < b →
         get_elem? now.asks.now a ≡ Some oa →
@@ -79,6 +88,9 @@ check_asks = record {
     × (now.n ≡ length now.asks.now)
     × (now.total ≡ sum_qtys (take (now.i + 1) now.asks.now))
     × (now.total ≤ MAX_TOTAL_QTY)
+    × ((a : ℕ) (oa : OrderModel) →
+        a < now.i + 1 → get_elem? now.asks.now a ≡ Some oa →
+        (0 < order_qty oa) × in_price_range (order_price oa))
     × ((b : ℕ) (oa ob : OrderModel) →
         now.i < b → b < now.j →
         get_elem? now.asks.now now.i ≡ Some oa →
