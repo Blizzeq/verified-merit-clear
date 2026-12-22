@@ -23,7 +23,7 @@ pub struct Order {
 
 impl Model for Order {
     ghost Value = { specs.OrderModel };
-    ghost Order = { λ id price qty. (id, price, qty) };
+    ghost Order = { λ order_id price_ticks qty_units. (order_id, price_ticks, qty_units) };
 }
 
 // Private fields prevent callers from breaking sorting, uniqueness, or sum bounds.
@@ -49,7 +49,7 @@ pub struct ClearResult {
 
 impl Model for ClearResult {
     ghost Value = { List ℕ × List ℕ × ℕ × Option ℤ };
-    ghost ClearResult = { λ bf af cleared price. (bf, af, cleared, price) };
+    ghost ClearResult = { λ bid_fills ask_fills cleared_qty clearing_price_ticks. (bid_fills, ask_fills, cleared_qty, clearing_price_ticks) };
 }
 
 impl Book {

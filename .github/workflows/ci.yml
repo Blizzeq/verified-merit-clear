@@ -69,7 +69,21 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Restore Bazel disk cache for experimental iteration
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/rattle-bazel-disk-cache
+          key: rattle-bazel-5d91e2df0739-v1
+
       - name: Verify host and run Rattle verification script
         env:
           RATTLE_ROOT: /opt/rattle
+          BAZEL_DISK_CACHE: /tmp/rattle-bazel-disk-cache
         run: ./scripts/verify_on_linux.sh
+
+      - name: Save Bazel disk cache
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/rattle-bazel-disk-cache
+          key: rattle-bazel-5d91e2df0739-v1

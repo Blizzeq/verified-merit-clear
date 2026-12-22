@@ -38,6 +38,10 @@ if ! command -v "$BAZEL_BIN" >/dev/null 2>&1; then
 fi
 
 BAZEL_OVERRIDE_ARGS=("--override_module=rattle=$RATTLE_ROOT/rattle")
+if [[ -n "${BAZEL_DISK_CACHE:-}" ]]; then
+    mkdir -p "$BAZEL_DISK_CACHE"
+    BAZEL_OVERRIDE_ARGS+=("--disk_cache=$BAZEL_DISK_CACHE")
+fi
 
 info "Using Bazel: $($BAZEL_BIN --version)"
 info "Using Rattle root: $RATTLE_ROOT/rattle"
