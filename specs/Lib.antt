@@ -79,10 +79,10 @@ UniqueIdsWithin os =
         i ≡ j
 
 abbrev pub DisjointIds : List OrderModel → List OrderModel → Type 0
-DisjointIds bs as =
+DisjointIds bids asks =
     (i j : ℕ) (b a : OrderModel) →
-        get_elem? bs i ≡ Some b →
-        get_elem? as j ≡ Some a →
+        get_elem? bids i ≡ Some b →
+        get_elem? asks j ≡ Some a →
         order_id b ≢ order_id a
 
 abbrev pub sum_nats : List ℕ → ℕ
