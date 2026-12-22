@@ -13,7 +13,7 @@ from Rattle.merit_clear.specs use
     IsMidpoint, OrderModel, order_qty, sum_nats, sum_qtys
 from RattleGenerated.Prelude use
     Bool, List, None, Option, Some, [], cond, drop, eqb, false,
-    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ⊥,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤,
     ◌*ℤ◌, ◌++◌, ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌<◌, ◌<ℤ◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌⊎◌
 from native.List use
     get_elem?, get_elem?-eq-get_or, get_or, get_or-append,
@@ -126,13 +126,10 @@ pub pos-of-sum-pos :
 pos-of-sum-pos [] h =
     let bot : ⊥ = omega h in
     elim bot [ ]
-pos-of-sum-pos (x ∷ xs) h =
-    elim x [
-      zero ↦
-        let (k, v, he, hv) = pos-of-sum-pos xs (omega h) in
-        (suc k, v, he, hv)
-    | suc n ↦ (zero, suc n, refl, omega)
-    ]
+pos-of-sum-pos (zero ∷ xs) h =
+    let (k, v, he, hv) = pos-of-sum-pos xs (omega h) in
+    (suc k, v, he, hv)
+pos-of-sum-pos (suc n ∷ _) _ = (zero, suc n, refl, omega)
 
 pub get_or-append-single :
     (xs : List ℕ) (v k d : ℕ) →
