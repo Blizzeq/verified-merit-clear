@@ -1,76 +1,121 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 360" width="1040" height="360" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif">
-<rect width="1040" height="360" fill="#0d1117" rx="6"/>
-<text x="72.0" y="38.0" fill="#e6edf3" font-size="13" font-weight="600">negative_price_wind.book</text>
-<line x1="72.0" y1="283.0" x2="490.0" y2="283.0" stroke="#21262d" stroke-width="1"/>
-<text x="64.0" y="286.5" fill="#8b949e" font-size="10" text-anchor="end">-150</text>
-<line x1="72.0" y1="240.5" x2="490.0" y2="240.5" stroke="#21262d" stroke-width="1"/>
-<text x="64.0" y="244.0" fill="#8b949e" font-size="10" text-anchor="end">-100</text>
-<line x1="72.0" y1="198.0" x2="490.0" y2="198.0" stroke="#21262d" stroke-width="1"/>
-<text x="64.0" y="201.5" fill="#8b949e" font-size="10" text-anchor="end">-50</text>
-<line x1="72.0" y1="155.5" x2="490.0" y2="155.5" stroke="#3d444d" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="64.0" y="159.0" fill="#8b949e" font-size="10" text-anchor="end">0</text>
-<line x1="72.0" y1="113.0" x2="490.0" y2="113.0" stroke="#21262d" stroke-width="1"/>
-<text x="64.0" y="116.5" fill="#8b949e" font-size="10" text-anchor="end">50</text>
-<line x1="72.0" y1="87.5" x2="490.0" y2="87.5" stroke="#21262d" stroke-width="1"/>
-<text x="64.0" y="91.0" fill="#8b949e" font-size="10" text-anchor="end">80</text>
-<line x1="72.0" y1="300.0" x2="72.0" y2="304.0" stroke="#484f58" stroke-width="1"/>
-<text x="72.0" y="318.0" fill="#8b949e" font-size="10" text-anchor="middle">0</text>
-<line x1="176.5" y1="300.0" x2="176.5" y2="304.0" stroke="#484f58" stroke-width="1"/>
-<text x="176.5" y="318.0" fill="#8b949e" font-size="10" text-anchor="middle">50</text>
-<line x1="281.0" y1="300.0" x2="281.0" y2="304.0" stroke="#484f58" stroke-width="1"/>
-<text x="281.0" y="318.0" fill="#8b949e" font-size="10" text-anchor="middle">100</text>
-<line x1="385.5" y1="300.0" x2="385.5" y2="304.0" stroke="#484f58" stroke-width="1"/>
-<text x="385.5" y="318.0" fill="#8b949e" font-size="10" text-anchor="middle">150</text>
-<line x1="490.0" y1="300.0" x2="490.0" y2="304.0" stroke="#484f58" stroke-width="1"/>
-<text x="490.0" y="318.0" fill="#8b949e" font-size="10" text-anchor="middle">200</text>
-<line x1="72.0" y1="62.0" x2="72.0" y2="300.0" stroke="#484f58" stroke-width="1"/>
-<line x1="72.0" y1="300.0" x2="490.0" y2="300.0" stroke="#484f58" stroke-width="1"/>
-<text x="281.0" y="338.0" fill="#8b949e" font-size="10.5" text-anchor="middle">Cumulative volume (MWh)</text>
-<text x="32.0" y="181.0" fill="#8b949e" font-size="10.5" text-anchor="middle" transform="rotate(-90 32.0 181.0)">EUR/MWh</text>
-<rect x="72.0" y="62.0" width="209.0" height="238.0" fill="#2ea043" fill-opacity="0.07"/>
-<line x1="281.0" y1="62.0" x2="281.0" y2="300.0" stroke="#d29922" stroke-width="1" stroke-dasharray="4 3"/>
-<line x1="72.0" y1="181.0" x2="490.0" y2="181.0" stroke="#d29922" stroke-width="1.2" stroke-dasharray="4 3"/>
-<polyline points="72.0,87.5 176.5,87.5 176.5,164.0 260.1,164.0 260.1,181.0 343.7,181.0 343.7,223.5 406.4,223.5" fill="none" stroke="#58a6ff" stroke-width="2.2" stroke-linejoin="round"/>
-<polyline points="72.0,283.0 155.6,283.0 155.6,198.0 281.0,198.0 281.0,176.8 385.5,176.8 385.5,145.3 469.1,145.3" fill="none" stroke="#f78166" stroke-width="2.2" stroke-linejoin="round"/>
-<circle cx="281.0" cy="181.0" r="4.5" fill="#d29922" stroke="#0d1117" stroke-width="1.5"/>
-<text x="287.0" y="169.0" fill="#e3b341" stroke="#0d1117" stroke-width="4" stroke-linejoin="round" paint-order="stroke" font-size="10" font-weight="600">p* = -30.00 EUR/MWh</text>
-<text x="287.0" y="74.0" fill="#8b949e" stroke="#0d1117" stroke-width="3" paint-order="stroke" font-size="10">Q* = 100 MWh</text>
-<text x="584.0" y="38.0" fill="#e6edf3" font-size="13" font-weight="600">marginal_tie_partial.book</text>
-<line x1="868.0" y1="34.0" x2="882.0" y2="34.0" stroke="#58a6ff" stroke-width="2.2"/>
-<text x="887.0" y="37.5" fill="#8b949e" font-size="10.5">Demand</text>
-<line x1="936.0" y1="34.0" x2="950.0" y2="34.0" stroke="#f78166" stroke-width="2.2"/>
-<text x="955.0" y="37.5" fill="#8b949e" font-size="10.5">Supply</text>
-<line x1="584.0" y1="300.0" x2="1002.0" y2="300.0" stroke="#3d444d" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="576.0" y="303.5" fill="#8b949e" font-size="10" text-anchor="end">0</text>
-<line x1="584.0" y1="242.0" x2="1002.0" y2="242.0" stroke="#21262d" stroke-width="1"/>
-<text x="576.0" y="245.5" fill="#8b949e" font-size="10" text-anchor="end">20</text>
-<line x1="584.0" y1="169.4" x2="1002.0" y2="169.4" stroke="#21262d" stroke-width="1"/>
-<text x="576.0" y="172.9" fill="#8b949e" font-size="10" text-anchor="end">45</text>
-<line x1="584.0" y1="125.9" x2="1002.0" y2="125.9" stroke="#21262d" stroke-width="1"/>
-<text x="576.0" y="129.4" fill="#8b949e" font-size="10" text-anchor="end">60</text>
-<line x1="584.0" y1="96.8" x2="1002.0" y2="96.8" stroke="#21262d" stroke-width="1"/>
-<text x="576.0" y="100.3" fill="#8b949e" font-size="10" text-anchor="end">70</text>
-<line x1="584.0" y1="300.0" x2="584.0" y2="304.0" stroke="#484f58" stroke-width="1"/>
-<text x="584.0" y="318.0" fill="#8b949e" font-size="10" text-anchor="middle">0</text>
-<line x1="688.5" y1="300.0" x2="688.5" y2="304.0" stroke="#484f58" stroke-width="1"/>
-<text x="688.5" y="318.0" fill="#8b949e" font-size="10" text-anchor="middle">30</text>
-<line x1="758.2" y1="300.0" x2="758.2" y2="304.0" stroke="#484f58" stroke-width="1"/>
-<text x="758.2" y="318.0" fill="#8b949e" font-size="10" text-anchor="middle">50</text>
-<line x1="862.7" y1="300.0" x2="862.7" y2="304.0" stroke="#484f58" stroke-width="1"/>
-<text x="862.7" y="318.0" fill="#8b949e" font-size="10" text-anchor="middle">80</text>
-<line x1="1002.0" y1="300.0" x2="1002.0" y2="304.0" stroke="#484f58" stroke-width="1"/>
-<text x="1002.0" y="318.0" fill="#8b949e" font-size="10" text-anchor="middle">120</text>
-<line x1="584.0" y1="62.0" x2="584.0" y2="300.0" stroke="#484f58" stroke-width="1"/>
-<line x1="584.0" y1="300.0" x2="1002.0" y2="300.0" stroke="#484f58" stroke-width="1"/>
-<text x="793.0" y="338.0" fill="#8b949e" font-size="10.5" text-anchor="middle">Cumulative volume (MWh)</text>
-<text x="544.0" y="181.0" fill="#8b949e" font-size="10.5" text-anchor="middle" transform="rotate(-90 544.0 181.0)">EUR/MWh</text>
-<rect x="584.0" y="62.0" width="174.2" height="238.0" fill="#2ea043" fill-opacity="0.07"/>
-<line x1="758.2" y1="62.0" x2="758.2" y2="300.0" stroke="#d29922" stroke-width="1" stroke-dasharray="4 3"/>
-<line x1="584.0" y1="169.4" x2="1002.0" y2="169.4" stroke="#d29922" stroke-width="1.2" stroke-dasharray="4 3"/>
-<polyline points="584.0,96.8 723.3,96.8 723.3,169.4 810.4,169.4 810.4,169.4 914.9,169.4 914.9,212.9 984.6,212.9" fill="none" stroke="#58a6ff" stroke-width="2.2" stroke-linejoin="round"/>
-<polyline points="584.0,242.0 688.5,242.0 688.5,169.4 758.2,169.4 758.2,125.9 897.5,125.9" fill="none" stroke="#f78166" stroke-width="2.2" stroke-linejoin="round"/>
-<circle cx="758.2" cy="169.4" r="4.5" fill="#d29922" stroke="#0d1117" stroke-width="1.5"/>
-<text x="764.2" y="157.4" fill="#e3b341" stroke="#0d1117" stroke-width="4" stroke-linejoin="round" paint-order="stroke" font-size="10" font-weight="600">p* = 45.00 EUR/MWh</text>
-<text x="764.2" y="74.0" fill="#8b949e" stroke="#0d1117" stroke-width="3" paint-order="stroke" font-size="10">Q* = 50 MWh</text>
-<line x1="520" y1="24" x2="520" y2="338" stroke="#21262d" stroke-width="1"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 410" width="1200" height="410" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1200" height="410" fill="#0d1117" rx="6"/>
+<rect x="18.0" y="16.0" width="378.0" height="378.0" rx="6" fill="#131922" stroke="#30363d" stroke-width="1"/>
+<text x="34.0" y="40.0" fill="#e6edf3" font-size="12.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace">negative_price_wind.book</text>
+<text x="34.0" y="56.5" fill="#8b949e" font-size="10.5">Negative prices clear cleanly without sign drift</text>
+<line x1="66.0" y1="282.0" x2="380.0" y2="282.0" stroke="#21262d" stroke-width="1"/>
+<text x="59.0" y="285.5" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">-150</text>
+<line x1="66.0" y1="242.0" x2="380.0" y2="242.0" stroke="#21262d" stroke-width="1"/>
+<text x="59.0" y="245.5" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">-100</text>
+<line x1="66.0" y1="202.0" x2="380.0" y2="202.0" stroke="#21262d" stroke-width="1"/>
+<text x="59.0" y="205.5" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">-50</text>
+<line x1="66.0" y1="162.0" x2="380.0" y2="162.0" stroke="#484f58" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="59.0" y="165.5" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">0</text>
+<line x1="66.0" y1="122.0" x2="380.0" y2="122.0" stroke="#21262d" stroke-width="1"/>
+<text x="59.0" y="125.5" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">50</text>
+<line x1="66.0" y1="98.0" x2="380.0" y2="98.0" stroke="#21262d" stroke-width="1"/>
+<text x="59.0" y="101.5" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">80</text>
+<line x1="66.0" y1="298.0" x2="66.0" y2="302.0" stroke="#484f58" stroke-width="1"/>
+<text x="66.0" y="315.0" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="middle">0</text>
+<line x1="144.5" y1="298.0" x2="144.5" y2="302.0" stroke="#484f58" stroke-width="1"/>
+<text x="144.5" y="315.0" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="middle">50</text>
+<line x1="223.0" y1="298.0" x2="223.0" y2="302.0" stroke="#484f58" stroke-width="1"/>
+<text x="223.0" y="315.0" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="middle">100</text>
+<line x1="301.5" y1="298.0" x2="301.5" y2="302.0" stroke="#484f58" stroke-width="1"/>
+<text x="301.5" y="315.0" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="middle">150</text>
+<line x1="380.0" y1="298.0" x2="380.0" y2="302.0" stroke="#484f58" stroke-width="1"/>
+<text x="380.0" y="315.0" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="middle">200</text>
+<line x1="66.0" y1="74.0" x2="66.0" y2="298.0" stroke="#484f58" stroke-width="1"/>
+<line x1="66.0" y1="298.0" x2="380.0" y2="298.0" stroke="#484f58" stroke-width="1"/>
+<text x="223.0" y="331.0" fill="#8b949e" font-size="9.5" text-anchor="middle">Cumulative volume (MWh)</text>
+<text x="32.0" y="186.0" fill="#8b949e" font-size="9.5" text-anchor="middle" transform="rotate(-90 32.0 186.0)">EUR/MWh</text>
+<rect x="66.0" y="74.0" width="157.0" height="224.0" fill="#3fb950" fill-opacity="0.06"/>
+<line x1="223.0" y1="74.0" x2="223.0" y2="298.0" stroke="#d29922" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="66.0" y1="186.0" x2="380.0" y2="186.0" stroke="#d29922" stroke-width="1.2" stroke-dasharray="4 3"/>
+<polyline points="66.0,98.0 144.5,98.0 144.5,170.0 207.3,170.0 207.3,186.0 270.1,186.0 270.1,226.0 317.2,226.0" fill="none" stroke="#58a6ff" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="66.0,282.0 128.8,282.0 128.8,202.0 223.0,202.0 223.0,182.0 301.5,182.0 301.5,152.4 364.3,152.4" fill="none" stroke="#f78166" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="223.0" cy="186.0" r="4.5" fill="#d29922" stroke="#131922" stroke-width="1.5"/>
+<text x="231.0" y="142.0" fill="#e3b341" stroke="#131922" stroke-width="4" stroke-linejoin="round" paint-order="stroke" font-size="9.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="start">p* = -30.00 (-3000)</text>
+<text x="229.0" y="87.0" fill="#8b949e" stroke="#131922" stroke-width="3" paint-order="stroke" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace">Q* = 100 MWh</text>
+<line x1="34.0" y1="342.0" x2="380.0" y2="342.0" stroke="#21262d" stroke-width="1"/>
+<text x="34.0" y="361.0" fill="#8b949e" font-size="9.5">Q* / p*</text>
+<text x="380.0" y="361.0" fill="#e6edf3" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">100 MWh / -30.00 EUR/MWh</text>
+<text x="34.0" y="378.0" fill="#8b949e" font-size="9.5">B3 10/40 MWh, A103 0/50</text>
+<text x="380.0" y="378.0" fill="#3fb950" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">[-3000, -3000]  P1-P5 OK</text>
+<rect x="411.0" y="16.0" width="378.0" height="378.0" rx="6" fill="#131922" stroke="#30363d" stroke-width="1"/>
+<text x="427.0" y="40.0" fill="#e6edf3" font-size="12.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace">marginal_tie_partial.book</text>
+<text x="427.0" y="56.5" fill="#8b949e" font-size="10.5">Canonical tie-break by ascending order_id</text>
+<line x1="459.0" y1="298.0" x2="773.0" y2="298.0" stroke="#484f58" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="452.0" y="301.5" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">0</text>
+<line x1="459.0" y1="243.4" x2="773.0" y2="243.4" stroke="#21262d" stroke-width="1"/>
+<text x="452.0" y="246.9" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">20</text>
+<line x1="459.0" y1="175.1" x2="773.0" y2="175.1" stroke="#21262d" stroke-width="1"/>
+<text x="452.0" y="178.6" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">45</text>
+<line x1="459.0" y1="134.1" x2="773.0" y2="134.1" stroke="#21262d" stroke-width="1"/>
+<text x="452.0" y="137.6" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">60</text>
+<line x1="459.0" y1="106.8" x2="773.0" y2="106.8" stroke="#21262d" stroke-width="1"/>
+<text x="452.0" y="110.3" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">70</text>
+<line x1="459.0" y1="298.0" x2="459.0" y2="302.0" stroke="#484f58" stroke-width="1"/>
+<text x="459.0" y="315.0" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="middle">0</text>
+<line x1="537.5" y1="298.0" x2="537.5" y2="302.0" stroke="#484f58" stroke-width="1"/>
+<text x="537.5" y="315.0" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="middle">30</text>
+<line x1="589.8" y1="298.0" x2="589.8" y2="302.0" stroke="#484f58" stroke-width="1"/>
+<text x="589.8" y="315.0" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="middle">50</text>
+<line x1="668.3" y1="298.0" x2="668.3" y2="302.0" stroke="#484f58" stroke-width="1"/>
+<text x="668.3" y="315.0" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="middle">80</text>
+<line x1="773.0" y1="298.0" x2="773.0" y2="302.0" stroke="#484f58" stroke-width="1"/>
+<text x="773.0" y="315.0" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="middle">120</text>
+<line x1="459.0" y1="74.0" x2="459.0" y2="298.0" stroke="#484f58" stroke-width="1"/>
+<line x1="459.0" y1="298.0" x2="773.0" y2="298.0" stroke="#484f58" stroke-width="1"/>
+<text x="616.0" y="331.0" fill="#8b949e" font-size="9.5" text-anchor="middle">Cumulative volume (MWh)</text>
+<text x="425.0" y="186.0" fill="#8b949e" font-size="9.5" text-anchor="middle" transform="rotate(-90 425.0 186.0)">EUR/MWh</text>
+<rect x="459.0" y="74.0" width="130.8" height="224.0" fill="#3fb950" fill-opacity="0.06"/>
+<line x1="589.8" y1="74.0" x2="589.8" y2="298.0" stroke="#d29922" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="459.0" y1="175.1" x2="773.0" y2="175.1" stroke="#d29922" stroke-width="1.2" stroke-dasharray="4 3"/>
+<polyline points="459.0,106.8 563.7,106.8 563.7,175.1 629.1,175.1 629.1,175.1 707.6,175.1 707.6,216.0 759.9,216.0" fill="none" stroke="#58a6ff" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="459.0,243.4 537.5,243.4 537.5,175.1 589.8,175.1 589.8,134.1 694.5,134.1" fill="none" stroke="#f78166" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="589.8" cy="175.1" r="4.5" fill="#d29922" stroke="#131922" stroke-width="1.5"/>
+<text x="597.8" y="161.1" fill="#e3b341" stroke="#131922" stroke-width="4" stroke-linejoin="round" paint-order="stroke" font-size="9.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="start">p* = 45.00 (4500)</text>
+<text x="595.8" y="87.0" fill="#8b949e" stroke="#131922" stroke-width="3" paint-order="stroke" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace">Q* = 50 MWh</text>
+<line x1="427.0" y1="342.0" x2="773.0" y2="342.0" stroke="#21262d" stroke-width="1"/>
+<text x="427.0" y="361.0" fill="#8b949e" font-size="9.5">Q* / p*</text>
+<text x="773.0" y="361.0" fill="#e6edf3" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">50 MWh / 45.00 EUR/MWh</text>
+<text x="427.0" y="378.0" fill="#8b949e" font-size="9.5">B8 10/25 MWh, B12 0/30</text>
+<text x="773.0" y="378.0" fill="#3fb950" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">[4500, 4500]  P1-P5 OK</text>
+<rect x="804.0" y="16.0" width="378.0" height="378.0" rx="6" fill="#131922" stroke="#30363d" stroke-width="1"/>
+<text x="820.0" y="40.0" fill="#e6edf3" font-size="12.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace">no_cross.book</text>
+<text x="820.0" y="56.5" fill="#8b949e" font-size="10.5">No overlapping bid/ask pair leaves p* = None</text>
+<line x1="1048.0" y1="36.0" x2="1061.0" y2="36.0" stroke="#58a6ff" stroke-width="2.2"/>
+<text x="1065.0" y="39.5" fill="#8b949e" font-size="10">Demand</text>
+<line x1="1112.0" y1="36.0" x2="1125.0" y2="36.0" stroke="#f78166" stroke-width="2.2"/>
+<text x="1129.0" y="39.5" fill="#8b949e" font-size="10">Supply</text>
+<line x1="852.0" y1="246.3" x2="1166.0" y2="246.3" stroke="#21262d" stroke-width="1"/>
+<text x="845.0" y="249.8" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">28</text>
+<line x1="852.0" y1="211.8" x2="1166.0" y2="211.8" stroke="#21262d" stroke-width="1"/>
+<text x="845.0" y="215.3" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">32</text>
+<line x1="852.0" y1="186.0" x2="1166.0" y2="186.0" stroke="#21262d" stroke-width="1"/>
+<text x="845.0" y="189.5" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">35</text>
+<line x1="852.0" y1="125.7" x2="1166.0" y2="125.7" stroke="#21262d" stroke-width="1"/>
+<text x="845.0" y="129.2" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">42</text>
+<line x1="852.0" y1="298.0" x2="852.0" y2="302.0" stroke="#484f58" stroke-width="1"/>
+<text x="852.0" y="315.0" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="middle">0</text>
+<line x1="948.6" y1="298.0" x2="948.6" y2="302.0" stroke="#484f58" stroke-width="1"/>
+<text x="948.6" y="315.0" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="middle">20</text>
+<line x1="1045.2" y1="298.0" x2="1045.2" y2="302.0" stroke="#484f58" stroke-width="1"/>
+<text x="1045.2" y="315.0" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="middle">40</text>
+<line x1="1141.8" y1="298.0" x2="1141.8" y2="302.0" stroke="#484f58" stroke-width="1"/>
+<text x="1141.8" y="315.0" fill="#8b949e" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="middle">60</text>
+<line x1="852.0" y1="74.0" x2="852.0" y2="298.0" stroke="#484f58" stroke-width="1"/>
+<line x1="852.0" y1="298.0" x2="1166.0" y2="298.0" stroke="#484f58" stroke-width="1"/>
+<text x="1009.0" y="331.0" fill="#8b949e" font-size="9.5" text-anchor="middle">Cumulative volume (MWh)</text>
+<text x="818.0" y="186.0" fill="#8b949e" font-size="9.5" text-anchor="middle" transform="rotate(-90 818.0 186.0)">EUR/MWh</text>
+<rect x="852.0" y="186.0" width="314.0" height="25.8" fill="#8b949e" fill-opacity="0.09"/>
+<text x="1158.0" y="202.4" fill="#e6edf3" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">spread 3.00 EUR/MWh</text>
+<polyline points="852.0,211.8 972.8,211.8 972.8,246.3 1117.7,246.3" fill="none" stroke="#58a6ff" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="852.0,186.0 948.6,186.0 948.6,125.7 1117.7,125.7" fill="none" stroke="#f78166" stroke-width="2.2" stroke-linejoin="round"/>
+<line x1="820.0" y1="342.0" x2="1166.0" y2="342.0" stroke="#21262d" stroke-width="1"/>
+<text x="820.0" y="361.0" fill="#8b949e" font-size="9.5">Q* / p*</text>
+<text x="1166.0" y="361.0" fill="#e6edf3" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">0 MWh / None</text>
+<text x="820.0" y="378.0" fill="#8b949e" font-size="9.5">All fills 0 MWh</text>
+<text x="1166.0" y="378.0" fill="#3fb950" font-size="9.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">no bracket  P1-P5 OK</text>
 </svg>

@@ -4,7 +4,9 @@ I built this to test Anthropic's [Rattle](https://github.com/anthropics/rattle) 
 
 Both sides are green. In GitHub Actions run `51206167318` (commit `c5d559f`, unofficial `dmitriiz/rattle` Docker image on `ubuntu-24.04`), all 11 Rattle functions in `src/lib.rt` proved under `#![total]` with zero `sorry`, zero custom axioms, zero `unsafe`, zero floats, and zero iterator adapters (`//:merit_clear`, `//:merit_clear.tests`, and O3 `//:merit_clear_cli` built and verified in 32.8 s on a warm Bazel disk cache). All 4 Rattle unit tests passed in 0.0 s, the 147 KB static x86-64 binary `merit_clear_cli` matched the Python oracle verbatim on all three fixtures, no `*.axioms` files were emitted, and the negative mutation check (flipping `<` to `<=` in `clear`) was rejected by the prover. Rattle is a research preview with known holes, an unaudited proof checker, and `dmitriiz/rattle` has no public Dockerfile, so nothing here is for production use (see [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)).
 
-![Step-function merit-order clearing for negative_price_wind.book and marginal_tie_partial.book](docs/assets/merit_order_clearing.svg)
+![Merit-order clearing curves for negative_price_wind.book, marginal_tie_partial.book, and no_cross.book](docs/assets/merit_order_clearing.svg)
+
+![Verification summary, dual pipeline, and minimal counterexamples](docs/assets/verification_overview.svg)
 
 ## Verified results
 
@@ -76,7 +78,7 @@ uv run --frozen --extra dev merit-clear compare ../examples/negative_price_wind.
 - `src/lib.rt`, `src/main.rt` hold the `#![total]` Rattle core (no `unsafe`, floats, or iterators) and a thin `#![dialect(Rust)]` CLI printing the three synthetic fixtures.
 - `specs/Lib.antt`, `proofs/Invariants.antt`, `proofs/Lib.antt` hold the AnTT specifications, loop invariants, helper lemmas, and explicit goal proofs for `clear` and `verify_clearing`.
 - `BUILD.bazel`, `MODULE.bazel`, `.bazelversion`, `scripts/verify_on_linux.sh` configure Bazel `9.3.1` and the 6-step x86-64 verification run.
-- `python/`, `examples/`, `docs/assets/merit_order_clearing.svg` hold the oracle, tests, `.book` fixtures, and chart generator.
+- `python/`, `examples/`, `docs/assets/*.svg` hold the oracle, tests, `.book` fixtures, and SVG generator (`render_svg.py`).
 - [docs/SPECIFICATION.md](docs/SPECIFICATION.md) covers the exact domain rules, `.book` format, AnTT mapping, and live-build checklist.
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) summarizes Rattle's upstream TCB, known holes, and third-party Docker risks.
 - [docs/RUN_ON_LINUX.md](docs/RUN_ON_LINUX.md) walks through bootstrapping Rattle and running `./scripts/verify_on_linux.sh`.
