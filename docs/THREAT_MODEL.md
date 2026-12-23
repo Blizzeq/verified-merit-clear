@@ -34,7 +34,7 @@ Nothing checks these at runtime. Rattle assumes an x86-64-v3 (AVX2) CPU matching
 
 ## Known upstream holes
 
-- Stale AnTT caches have accepted false statements (for instance after changing allowed axioms). Rebuild on a fresh `ANTT_CACHE_DIR` (`scripts/verify_on_linux.sh` step 6) and delete stale build outputs after library changes. Note that in the `dmitriiz/rattle` container, standalone `antt-core` was absent from `PATH`, so step 6 ran via Bazel `--action_env` (which hit Bazel's action cache).
+- Stale AnTT caches have accepted false statements (for instance after changing allowed axioms). Rebuild on a fresh `ANTT_CACHE_DIR` without `--disk_cache` (`scripts/verify_on_linux.sh` step 6) and delete stale build outputs after library changes. In the `dmitriiz/rattle` container, standalone `antt-core` was absent from `PATH`, so step 6 ran Bazel without `--disk_cache` and with `--action_env="ANTT_CACHE_DIR=$FRESH_CACHE"`, re-proving `//:merit_clear` and `@rattle//library/{core,alloc,heap,std}` with `0` cache hits (`62` sandboxed actions, `580.548s`).
 - Custom axioms with inferred arguments, instances, tactics, or `unfold` can silently change meaning depending on build order. This repo declares zero custom axioms and inspects `*.verdict.axioms` and `*.axioms`.
 - Editing a source file mid-build can produce results reflecting the earlier text. Clean outputs and rebuild.
 - Misleading contracts can silently weaken intent, such as bare `Some LIMIT` in a pattern binding a fresh variable matching any `Some` instead of comparing against the constant `LIMIT`.
