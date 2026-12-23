@@ -1,5 +1,5 @@
 // Thin #![dialect(Rust)] CLI running the three examples/*.book scenarios
-// through the verified `merit_clear` library. Not yet compiled on x86-64 Linux.
+// through the verified `merit_clear` library.
 
 #![dialect(Rust)]
 #![targets("x86_64-linux")]

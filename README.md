@@ -2,9 +2,24 @@
 
 I built this to test Anthropic's [Rattle](https://github.com/anthropics/rattle) (`3237c1496bb7566637d2bacf51c67d8c984d4e56`, 2026-12-17) on a small problem where arithmetic bugs actually hurt, a fixed-point pay-as-clear (merit-order) single-slot auction clearing engine. All order books here are synthetic.
 
-Current status is straightforward. The Python reference oracle, invariant checker, buggy baselines, and 24 pytest tests pass locally and in GitHub Actions. On the Rattle side, I ran the manual `dmitriiz/rattle` Docker job in GitHub Actions (`51190216415`, commit `ee3b3ab`). It compiled `@rattle//library/{core,os,alloc,heap,std}`, passed `//:merit_clear.contracts`, and elaborated `specs/Lib.antt`, `proofs/Invariants.antt`, and `proofs/Lib.antt` after two small syntax fixes (`Model` binder names and renaming the reserved word `as`). The remaining step is closing the explicit `needs.<fn>-*` tactic obligations emitted by `//:merit_clear.tests.theorem` across the six functions (`check_bids`, `check_asks`, `check_disjoint_ids`, `zeros`, `clear`, `verify_clearing`). Rattle is a research preview with known holes and an unaudited proof checker, so nothing here is for production use (see [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)).
+Both sides are green. In GitHub Actions run `51206167318` (commit `c5d559f`, unofficial `dmitriiz/rattle` Docker image on `ubuntu-24.04`), all 11 Rattle functions in `src/lib.rt` proved under `#![total]` with zero `sorry`, zero custom axioms, zero `unsafe`, zero floats, and zero iterator adapters (`//:merit_clear`, `//:merit_clear.tests`, and O3 `//:merit_clear_cli` built and verified in 32.8 s on a warm Bazel disk cache). All 4 Rattle unit tests passed in 0.0 s, the 147 KB static x86-64 binary `merit_clear_cli` matched the Python oracle verbatim on all three fixtures, no `*.axioms` files were emitted, and the negative mutation check (flipping `<` to `<=` in `clear`) was rejected by the prover. Rattle is a research preview with known holes, an unaudited proof checker, and `dmitriiz/rattle` has no public Dockerfile, so nothing here is for production use (see [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)).
 
 ![Step-function merit-order clearing for negative_price_wind.book and marginal_tie_partial.book](docs/assets/merit_order_clearing.svg)
+
+## Verified results
+
+Run `51206167318` (`c5d559f`, `x86_64-linux`, Bazel `9.3.1`, warm disk cache) executed `scripts/verify_on_linux.sh` end to end.
+
+| Check | Result |
+|---|---|
+| `bazel build //:merit_clear //:merit_clear_cli` | Passed (32.8 s, 69/81 disk cache hits) |
+| `bazel test //:merit_clear_tests` | 4 passed, 0 failed (`0.0 s`) |
+| `merit_clear_cli` (`o3 = True`, 147 KB) | `negative_price_wind` (`10000`, `-3000`), `marginal_tie_partial` (`5000`, `4500`), `no_cross` (`0`, `None`), all `verify_clearing=true` |
+| `*.axioms` scan | None emitted (zero declared axioms) |
+| Negative mutation (`<` flipped to `<=` in `clear`) | Rejected by prover as expected |
+| Fresh `ANTT_CACHE_DIR` rebuild | Passed via Bazel `--action_env` (standalone `antt-core` absent from container `PATH`) |
+
+The three fixtures use `#[partial]` on `#[test]` functions only because `try_new_order` and `try_new_book` leave tie-break order unspecified; the 11 library functions themselves are all `#![total]`.
 
 ## Model and clearing rule
 
@@ -39,7 +54,7 @@ Both `verify_clearing` in Python and `ValidClearing` in `specs/Lib.antt` enforce
 | `negative_price_bug` | bid `(1,-1000,100)`, ask `(2,-2000,100)` | `100, p*=-1500` | `100, p*=0` | `P3`, `P5` |
 | `naive_price_bug` | bid `(1,10000,50)`, ask `(2,5000,100)` | `50, p*=5000` | `50, p*=10000` | `P4`, `P5` |
 
-## Running the Python oracle
+## Running the Python oracle and CLI
 
 Needs Python 3.11+ and `uv`.
 
@@ -50,14 +65,16 @@ uv run --frozen --extra dev ruff check .
 uv run --frozen --extra dev mypy src
 uv run --frozen --extra dev pytest -v
 uv run --frozen --extra dev python -m verified_merit_clear.demo
+uv run --frozen --extra dev merit-clear clear ../examples/negative_price_wind.book
+uv run --frozen --extra dev merit-clear compare ../examples/negative_price_wind.book
 ```
 
-The test suite passes 24 tests, including 1,000 Hypothesis examples, a 10,000-book deterministic fuzz run (seed `20261222`, with 8,699 cleared books, 2,955 negative-price books, and 492 ties), and 500 brute-force unit-expansion welfare checks. `ruff check .` and strict `mypy src` pass cleanly.
+`merit-clear clear <file|->` also accepts `--format json`. The test suite passes 29 tests, including CLI tests, 1,000 Hypothesis examples, a 10,000-book deterministic fuzz run (seed `20261222`, with 8,699 cleared books, 2,955 negative-price books, and 492 ties), and 500 brute-force unit-expansion welfare checks. `ruff check .` and strict `mypy src` pass cleanly.
 
 ## Where things live
 
 - `src/lib.rt`, `src/main.rt` hold the `#![total]` Rattle core (no `unsafe`, floats, or iterators) and a thin `#![dialect(Rust)]` CLI printing the three synthetic fixtures.
-- `specs/Lib.antt`, `proofs/Invariants.antt`, `proofs/Lib.antt` hold the AnTT specifications, loop invariants, and helper lemmas.
+- `specs/Lib.antt`, `proofs/Invariants.antt`, `proofs/Lib.antt` hold the AnTT specifications, loop invariants, helper lemmas, and explicit goal proofs for `clear` and `verify_clearing`.
 - `BUILD.bazel`, `MODULE.bazel`, `.bazelversion`, `scripts/verify_on_linux.sh` configure Bazel `9.3.1` and the 6-step x86-64 verification run.
 - `python/`, `examples/`, `docs/assets/merit_order_clearing.svg` hold the oracle, tests, `.book` fixtures, and chart generator.
 - [docs/SPECIFICATION.md](docs/SPECIFICATION.md) covers the exact domain rules, `.book` format, AnTT mapping, and live-build checklist.

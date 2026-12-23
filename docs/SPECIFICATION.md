@@ -1,6 +1,6 @@
 # Specification
 
-Fixed-point auction contract shared by `python/src/verified_merit_clear/` and the Rattle/AnTT files (`src/lib.rt`, `specs/Lib.antt`, `proofs/Invariants.antt`, `proofs/Lib.antt`). The Python oracle is tested today; the Rattle/AnTT files have not yet been compiled on x86-64 Linux.
+Fixed-point auction contract shared by `python/src/verified_merit_clear/` and the Rattle/AnTT files (`src/lib.rt`, `specs/Lib.antt`, `proofs/Invariants.antt`, `proofs/Lib.antt`). Both the Python oracle and the Rattle/AnTT crate pass verification (GitHub Actions run `51206167318`, commit `c5d559f`).
 
 ## Domain
 
@@ -72,10 +72,11 @@ From `examples/expected_results.json` (checked by `pytest` and `python -m verifi
 
 ## Rattle proof layout and live-build status
 
-`specs/Lib.antt` uses `abbrev pub` (never opaque `pub`), explicit imports, and `pos 0 -ℤ pos 50000` for negative literals. `proofs/Invariants.antt` covers `zeros`, `check_bids`, `check_asks`, `check_disjoint_ids`, `clear`, and `verify_clearing`. `proofs/Lib.antt` defines `sum_nats-append`, `sum_qtys-append`, `sum_nats-singleton`, `sum_nats-set`, `sum_nats-take-suc`, `midpoint-unique`, and `default_tactic` with zero `sorry` or custom axioms.
+`specs/Lib.antt` uses `abbrev pub` (never opaque `pub`), explicit imports, and `pos 0 -ℤ pos 50000` for negative literals. `proofs/Invariants.antt` covers `zeros`, `check_bids`, `check_asks`, `check_disjoint_ids`, `clear`, and `verify_clearing`. `proofs/Lib.antt` defines the list/sum/sorting lemmas (`sum_nats-append`, `sum_qtys-append`, `sum_nats-set`, `sum_qtys-take-step-le`, `sum_nats-take-le-sum_qtys`, `bid-sorted-le`, `ask-sorted-le`, `midpoint-unique`, `default_tactic`) plus explicit goal proofs for all 16 obligations in `clear` and `verify_clearing`, with zero `sorry` or custom axioms.
 
-Live status from GitHub Actions run `51190216415` (`dmitriiz/rattle`, commit `ee3b3ab`).
+Live status from GitHub Actions run `51206167318` (`dmitriiz/rattle`, commit `c5d559f`, `ubuntu-24.04`).
 
-1. Passed `@rattle//bazel:checked_logic`, `@rattle//bazel:checked_linux_logic`, `@rattle//library/{core,os,alloc,heap,std}`, `//:merit_clear.contracts`, `specs/Lib.antt`, `proofs/Invariants.antt`, and `proofs/Lib.antt` (including `midpoint-unique`).
-2. Remaining step is closing the generated `needs.<fn>-*` obligation proofs in `proofs/Lib.antt` emitted by `//:merit_clear.tests.theorem` for `check_bids`, `check_asks`, `check_disjoint_ids`, `zeros`, `clear`, and `verify_clearing`.
-3. Once those goals close, run the `#[partial]` unit tests, negative mutation check, `verdict.axioms` check, and fresh `ANTT_CACHE_DIR` recheck in `scripts/verify_on_linux.sh`.
+1. `bazel build //:merit_clear //:merit_clear_cli` passed in `32.825s` (`69/81` disk cache hits), proving all 11 library functions under `#![total]` with zero `sorry` and zero declared axioms.
+2. `bazel test //:merit_clear_tests` passed (`4 passed, 0 failed` in `0.0s`).
+3. The static O3 binary `bazel-bin/merit_clear_cli` (`147K`) matched all three `examples/*.book` fixtures with `verify_clearing=true`.
+4. Zero `*.axioms` files were emitted, the planted off-by-one mutation (`<` flipped to `<=` in `clear`) was rejected by the prover, and the fresh `ANTT_CACHE_DIR` rebuild passed via Bazel `--action_env` (standalone `antt-core` is absent from container `PATH`).

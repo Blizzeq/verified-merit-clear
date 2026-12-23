@@ -1,6 +1,5 @@
 -- AnTT specs mirroring python/src/verified_merit_clear/model.py and clearing.py.
 -- Definitions use `abbrev pub` so contracts and tactics can unfold them.
--- Not yet checked on x86-64 Linux.
 
 from Prim.Native.Nat use suc, zero
 from RattleGenerated.Prelude use

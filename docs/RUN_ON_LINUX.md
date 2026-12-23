@@ -1,6 +1,6 @@
 # Running Rattle verification on x86-64 Linux
 
-As of 2026-12-22, `anthropics/rattle` has no prebuilt binary, GitHub Release, Dockerfile, Nix flake, or official online playground. These files target upstream commit `3237c1496bb7566637d2bacf51c67d8c984d4e56` (2026-12-17) and have not yet been compiled on this repo.
+As of 2026-12-22, `anthropics/rattle` has no prebuilt binary, GitHub Release, Dockerfile, Nix flake, or official online playground. These files target upstream commit `3237c1496bb7566637d2bacf51c67d8c984d4e56` (2026-12-17) and passed all 6 steps of `scripts/verify_on_linux.sh` in GitHub Actions run `51206167318` (commit `c5d559f`, unofficial `dmitriiz/rattle` Docker image).
 
 ## Prerequisites (source bootstrap)
 
