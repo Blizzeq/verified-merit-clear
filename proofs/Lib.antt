@@ -1558,8 +1558,12 @@ verify_clearing-returns-clause-sound known _ =
         known.as_slice-bf.result.now known.as_slice-af.result.now
         known.br_asks.lo known.br_asks.hi p_star =
         (known.if-p_star-lo.is, known.if-p_star-hi.is,
-         hbr_a.5,
-         λ j o f ho hf. hbr_a.6 j o f (omega (at_bound known.asks-asks.result.now j ho, hbr_a.3, known.br_asks-test.is)) ho hf) in
+         λ i o f ho hf.
+             let pr = hbr_a.5 i o f ho hf in
+             (λ hfpos. (pr.0 hfpos).1, λ hunf. (pr.1 hunf).2),
+         λ j o f ho hf.
+             let pr = hbr_a.6 j o f (omega (at_bound known.asks-asks.result.now j ho, hbr_a.3, known.br_asks-test.is)) ho hf in
+             (λ hfpos. (pr.0 hfpos).1, λ hunf. (pr.1 hunf).2)) in
     let hp5 : NoUnexecutedCross known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty (Some p_star) =
         (hpos, hno_cross, (known.br_asks.lo, known.br_asks.hi, hbr)) in
     let hvc : ValidClearing known.bids-bids.result.now known.asks-asks.result.now known.as_slice-bf.result.now known.as_slice-af.result.now known.fields_of-res.cleared_qty known.fields_of-res.clearing_price_ticks =
