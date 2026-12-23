@@ -55,6 +55,7 @@ info "Step 2/6: Running Rattle unit test suite (//:merit_clear_tests)"
 "$BAZEL_BIN" test "${BAZEL_OVERRIDE_ARGS[@]}" --test_output=all //:merit_clear_tests
 
 info "Step 3/6: Running verified O3 CLI binary"
+ls -lh "$REPO_ROOT/bazel-bin/merit_clear_cli"
 CLI_OUT="$("$REPO_ROOT/bazel-bin/merit_clear_cli")"
 echo "$CLI_OUT"
 echo "$CLI_OUT" | grep -q "negative_price_wind: cleared_qty=10000 clearing_price_ticks=-3000 verify_clearing=true" \
@@ -64,19 +65,20 @@ echo "$CLI_OUT" | grep -q "marginal_tie_partial: cleared_qty=5000 clearing_price
 echo "$CLI_OUT" | grep -q "no_cross: cleared_qty=0 clearing_price_ticks=None verify_clearing=true" \
     || fail "Unexpected no_cross output from merit_clear_cli"
 
-info "Step 4/6: Checking for unexpected axioms in bazel-bin/*.verdict.axioms"
-AXIOM_FILES="$(find "$REPO_ROOT/bazel-bin" -maxdepth 2 -name '*.verdict.axioms' 2>/dev/null || true)"
+info "Step 4/6: Checking for unexpected axioms in bazel-bin/*.axioms"
+AXIOM_FILES="$(find "$REPO_ROOT/bazel-bin" -maxdepth 4 \( -name '*.verdict.axioms' -o -name '*.axioms' \) 2>/dev/null | sort || true)"
 if [[ -n "$AXIOM_FILES" ]]; then
     for af in $AXIOM_FILES; do
         echo "Inspecting $af:"
         cat "$af"
         if [[ -s "$af" ]]; then
-            fail "Non-empty verdict axioms file found: $af (expected zero axioms)"
+            fail "Non-empty axioms file found: $af (expected zero axioms)"
         fi
     done
 else
-    echo "No *.verdict.axioms files emitted (expected when BUILD.bazel declares zero axioms)."
+    echo "No *.axioms files emitted (expected when BUILD.bazel declares zero axioms)."
 fi
+find "$REPO_ROOT/bazel-bin" -maxdepth 3 \( -name '*.theorem' -o -name '*.verdict' \) 2>/dev/null | sort | head -n 20 || true
 
 info "Step 5/6: Negative mutation check (planting off-by-one bug in temp workspace)"
 MUT_DIR="$(mktemp -d)"
@@ -89,18 +91,14 @@ cp -R "$REPO_ROOT/." "$MUT_DIR/"
 rm -rf "$MUT_DIR/bazel-"* "$MUT_DIR/.git" 2>/dev/null || true
 
 # Flip `<` to `<=` so equal-price marginal orders stop clearing (should fail proof).
-python3 - "$MUT_DIR/src/lib.rt" <<'PY'
-import sys
-from pathlib import Path
-
-path = Path(sys.argv[1])
-text = path.read_text(encoding="utf-8")
-needle = "if bids[bi].price_ticks < asks[ai].price_ticks {"
-replacement = "if bids[bi].price_ticks <= asks[ai].price_ticks {"
-if text.count(needle) != 1:
-    raise SystemExit(f"Expected exactly 1 occurrence of mutation needle, found {text.count(needle)}")
-path.write_text(text.replace(needle, replacement, 1), encoding="utf-8")
-PY
+NEEDLE='if bids[bi].price_ticks < asks[ai].price_ticks {'
+REPL='if bids[bi].price_ticks <= asks[ai].price_ticks {'
+MATCH_COUNT="$(grep -Fc "$NEEDLE" "$MUT_DIR/src/lib.rt")"
+if [[ "$MATCH_COUNT" != "1" ]]; then
+    fail "Expected exactly 1 occurrence of mutation needle, found $MATCH_COUNT"
+fi
+sed -i 's/if bids\[bi\]\.price_ticks < asks\[ai\]\.price_ticks {/if bids[bi].price_ticks <= asks[ai].price_ticks {/' "$MUT_DIR/src/lib.rt"
+grep -Fq "$REPL" "$MUT_DIR/src/lib.rt" || fail "Mutation replacement failed"
 
 MUT_LOG="$(mktemp)"
 if (cd "$MUT_DIR" && "$BAZEL_BIN" build "${BAZEL_OVERRIDE_ARGS[@]}" //:merit_clear >"$MUT_LOG" 2>&1); then
