@@ -9,7 +9,7 @@ from pathlib import Path
 from verified_merit_clear.clearing import clear_book, compute_price_bracket, verify_clearing
 from verified_merit_clear.demo import minimal_counterexamples
 from verified_merit_clear.io_format import load_book_file
-from verified_merit_clear.model import Book, Order
+from verified_merit_clear.model import Book, ClearResult, Order
 
 _FONT_SANS = "-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
 _FONT_MONO = "ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace"
@@ -49,6 +49,46 @@ def _fmt_pts(pts: list[tuple[float, float]]) -> str:
     return " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
 
 
+def _marginal_summary(book: Book, result: ClearResult) -> str:
+    if result.cleared_qty == 0:
+        return "All fills 0 MWh"
+    parts: list[str] = []
+    for order, fill in zip(book.bids, result.bid_fills, strict=True):
+        if 0 < fill < order.qty_units:
+            parts.append(f"B{order.order_id} {fill / 100:.0f}/{order.qty_units / 100:.0f} MWh")
+    for order, fill in zip(book.asks, result.ask_fills, strict=True):
+        if 0 < fill < order.qty_units:
+            parts.append(f"A{order.order_id} {fill / 100:.0f}/{order.qty_units / 100:.0f} MWh")
+    if parts:
+        first_unfilled_ask = next(
+            (
+                f"A{order.order_id} 0/{order.qty_units / 100:.0f}"
+                for order, fill in zip(book.asks, result.ask_fills, strict=True)
+                if fill == 0
+            ),
+            None,
+        )
+        first_unfilled_bid = next(
+            (
+                f"B{order.order_id} 0/{order.qty_units / 100:.0f}"
+                for order, fill in zip(book.bids, result.bid_fills, strict=True)
+                if fill == 0
+            ),
+            None,
+        )
+        # Prefer showing the tied bid next to a partially filled bid when both exist.
+        p_star = result.clearing_price_ticks
+        has_tied_unfilled_bid = any(
+            fill == 0 and order.price_ticks == p_star
+            for order, fill in zip(book.bids, result.bid_fills, strict=True)
+        )
+        if has_tied_unfilled_bid and first_unfilled_bid is not None:
+            parts.append(first_unfilled_bid)
+        elif first_unfilled_ask is not None:
+            parts.append(first_unfilled_ask)
+    return ", ".join(parts) if parts else f"Full fill {result.cleared_qty / 100:.0f} MWh"
+
+
 def _draw_clearing_panel(
     book: Book,
     *,
@@ -61,12 +101,12 @@ def _draw_clearing_panel(
     y_ticks: list[int],
     x_max_qty: int,
     x_ticks: list[int],
-    marginal_label: str,
     show_legend: bool,
     price_label_offset: tuple[float, float, str] = (7.0, -12.0, "start"),
 ) -> list[str]:
     result = clear_book(book)
     bracket = compute_price_bracket(book, result)
+    marginal_label = _marginal_summary(book, result)
     violations = verify_clearing(book, result)
     if violations:
         raise AssertionError(f"Unexpected violations on {title}: {violations}")
@@ -270,7 +310,6 @@ def build_clearing_svg(examples_dir: Path) -> str:
             y_ticks=[-15000, -10000, -5000, 0, 5000, 8000],
             x_max_qty=20000,
             x_ticks=[0, 5000, 10000, 15000, 20000],
-            marginal_label="B3 10/40 MWh, A103 0/50",
             show_legend=False,
             price_label_offset=(8.0, -44.0, "start"),
         )
@@ -287,7 +326,6 @@ def build_clearing_svg(examples_dir: Path) -> str:
             y_ticks=[0, 2000, 4500, 6000, 7000],
             x_max_qty=12000,
             x_ticks=[0, 3000, 5000, 8000, 12000],
-            marginal_label="B8 10/25 MWh, B12 0/30",
             show_legend=False,
             price_label_offset=(8.0, -14.0, "start"),
         )
@@ -304,7 +342,6 @@ def build_clearing_svg(examples_dir: Path) -> str:
             y_ticks=[2800, 3200, 3500, 4200],
             x_max_qty=6500,
             x_ticks=[0, 2000, 4000, 6000],
-            marginal_label="All fills 0 MWh",
             show_legend=True,
         )
     )
@@ -351,8 +388,7 @@ def _box(
     ]
     if accent is not None:
         out.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="3.5" height="{h:.1f}" rx="1.5" '
-            f'fill="{accent}"/>'
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="3.5" height="{h:.1f}" rx="1.5" fill="{accent}"/>'
         )
     tx = x + (14.0 if accent is not None else 12.0)
     out.append(
@@ -375,15 +411,15 @@ def build_verification_svg() -> str:
         f'<text x="24" y="34" fill="{_TEXT}" font-size="14" font-weight="600">'
         "Verification summary and caught baseline bugs</text>",
         f'<text x="1176" y="34" fill="{_MUTED}" font-size="10.5" font-family="{_FONT_MONO}" '
-        'text-anchor="end">GitHub Actions 51206167318 (c5d559f)  |  x86-64 Linux</text>',
+        'text-anchor="end">Rattle run 51206167318 (c5d559f)  |  Python 3.11 / 3.12</text>',
     ]
 
     # Top KPI strip
     kpis = [
         ("11 / 11", "Rattle functions proved", "#![total], 0 sorry, 0 axioms", _OK),
-        ("147 KB", "Static O3 binary", "merit_clear_cli (x86-64)", _BID),
-        ("32.8 s", "Bazel build + proof", "Warm disk cache (69/81 hits)", _PRICE),
-        ("29 / 29", "Python oracle tests", "10k fuzz, 1k Hypothesis, 500 welfare", _OK),
+        ("147 KiB", "O3 x86-64 binary", "merit_clear_cli (ls -lh 147K)", _BID),
+        ("32.8 s", "Build + proof (Step 1)", "Warm disk cache (69/81 hits)", _PRICE),
+        ("34 / 34", "Python oracle tests", "10k fuzz, 1k Hypothesis, 500 welfare", _OK),
     ]
     kw = 276.0
     kgap = 16.0
@@ -442,7 +478,7 @@ def build_verification_svg() -> str:
             248,
             52,
             "merit_clear_cli (O3)",
-            "147 KB binary; 4/4 tests pass in 0.0 s",
+            "147 KiB binary; 4/4 tests pass (cached 0.0 s)",
             accent=_OK,
         )
     )
@@ -505,7 +541,8 @@ def build_verification_svg() -> str:
             f'fill="{_SURFACE}" stroke="{_OK}" stroke-opacity="0.65" stroke-width="1.2"/>',
             f'<text x="954" y="191" fill="{_OK}" font-size="11.5" font-weight="600" '
             f'font-family="{_FONT_MONO}">EXACT PARITY</text>',
-            f'<text x="954" y="211" fill="{_MUTED}" font-size="9.5">Both binaries match on:</text>',
+            f'<text x="954" y="211" fill="{_MUTED}" font-size="9.5">'
+            "Rattle CLI and Python match on:</text>",
             f'<text x="954" y="229" fill="{_TEXT}" font-size="9.5" font-family="{_FONT_MONO}">'
             "negative_price_wind</text>",
             f'<text x="954" y="242" fill="{_MUTED}" font-size="9" font-family="{_FONT_MONO}">'
@@ -538,6 +575,12 @@ def build_verification_svg() -> str:
         )
     parts.append(f'<line x1="24" y1="377" x2="1176" y2="377" stroke="{_GRID}" stroke-width="1"/>')
 
+    explanations = {
+        "float_drift": "float 0.29 truncation drops 1 unit on each bid",
+        "off_by_one": "strict > instead of >= skips equal-price cross",
+        "negative_price_bug": "clamping clearing price to 0 breaks negative wind",
+        "naive_price_bug": "picking highest bid instead of tight midpoint",
+    }
     for i, (name, o_str, b_str, codes) in enumerate(_baseline_rows()):
         ry = 397.0 + i * 21.0
         parts.extend(
@@ -550,18 +593,9 @@ def build_verification_svg() -> str:
                 f'font-family="{_FONT_MONO}">{escape(b_str)}</text>',
                 f'<text x="700" y="{ry:.1f}" fill="{_BAD}" font-size="10" '
                 f'font-weight="600" font-family="{_FONT_MONO}">{escape(codes)}</text>',
+                f'<text x="1158" y="{ry:.1f}" fill="{_MUTED}" font-size="9.5" text-anchor="end">'
+                f"{escape(explanations[name])}</text>",
             ]
-        )
-        # Small plain explanation on the right
-        explanations = [
-            "float 0.29 truncation drops 1 unit on each bid",
-            "strict > instead of >= skips equal-price cross",
-            "clamping clearing price to 0 breaks negative wind",
-            "picking highest bid instead of tight midpoint",
-        ]
-        parts.append(
-            f'<text x="1158" y="{ry:.1f}" fill="{_MUTED}" font-size="9.5" text-anchor="end">'
-            f"{escape(explanations[i])}</text>"
         )
 
     parts.append("</svg>\n")

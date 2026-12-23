@@ -43,14 +43,14 @@ The script leaves tracked files untouched and runs six steps.
 3. Runs `bazel-bin/merit_clear_cli` and checks exact output for `negative_price_wind` (`10000`, `-3000`), `marginal_tie_partial` (`5000`, `4500`), and `no_cross` (`0`, `None`), each with `verify_clearing=true`.
 4. Fails if any emitted `bazel-bin/*.verdict.axioms` file is non-empty (none are expected while `BUILD.bazel` has zero `axioms` and no FFI).
 5. Copies the repo to a temp directory, flips `if bids[bi].price_ticks < asks[ai].price_ticks {` to `<=` in `src/lib.rt`, and asserts `bazel build //:merit_clear` rejects it.
-6. Rebuilds `//:merit_clear` with `--action_env="ANTT_CACHE_DIR=$FRESH_CACHE"` using a fresh `mktemp -d` directory (and notes if standalone `antt-core` is absent from `PATH`).
+6. Rebuilds `//:merit_clear` without `--disk_cache` and with `--action_env="ANTT_CACHE_DIR=$FRESH_CACHE"` using a fresh `mktemp -d` directory (and notes if standalone `antt-core` is absent from `PATH`). Note that Bazel's local action cache can still hit unless cleaned with `bazel clean`.
 
-## First-run debugging loop
+## Troubleshooting proof changes
 
-Expect small generated-name mismatches on the first live build. Inspect them with:
+If you edit `src/lib.rt` or `specs/Lib.antt` and want to inspect generated obligations interactively:
 
 ```bash
 bazel run --override_module=rattle="$RATTLE_ROOT/rattle" //:merit_clear.dev
 ```
 
-Align the `now.*` field names and loop labels in `proofs/Invariants.antt`, confirm imported lemma names in `proofs/Lib.antt` (`auto`, `signed`, `append-nil`, `append_assoc`, `take_next`), add explicit `needs.<fn>-*` proofs for any obligations `default_tactic` misses (never `sorry`, custom axioms, or `proved = False`), and check whether the three `#[partial]` tests inside `#![total]` need `unproved_tests` or a separate test crate. Once all six steps pass, record the commit SHA, machine specs, and `verdict.axioms` result in `README.md`.
+Align the `now.*` field names and loop labels in `proofs/Invariants.antt`, keep explicit goal proofs in `proofs/Lib.antt` free of `sorry` and custom axioms, and re-run `./scripts/verify_on_linux.sh` end to end.

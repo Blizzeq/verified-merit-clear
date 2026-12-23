@@ -121,9 +121,9 @@ def test_deterministic_fuzz_10000_books() -> None:
             # Verify negative-safe equivalence with naive truncation toward zero on (hi - lo).
             assert lo + int((hi - lo) / 2) == res.clearing_price_ticks
 
-    assert cleared_cases > 5_000
-    assert negative_price_cases > 1_000
-    assert tie_cases >= 400
+    assert cleared_cases == 8_699
+    assert negative_price_cases == 2_955
+    assert tie_cases == 492
 
 
 def test_differential_against_unit_expansion_oracle() -> None:

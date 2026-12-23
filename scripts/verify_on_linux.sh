@@ -37,7 +37,8 @@ if ! command -v "$BAZEL_BIN" >/dev/null 2>&1; then
     fi
 fi
 
-BAZEL_OVERRIDE_ARGS=("--override_module=rattle=$RATTLE_ROOT/rattle")
+BAZEL_BASE_ARGS=("--override_module=rattle=$RATTLE_ROOT/rattle")
+BAZEL_OVERRIDE_ARGS=("${BAZEL_BASE_ARGS[@]}")
 if [[ -n "${BAZEL_DISK_CACHE:-}" ]]; then
     mkdir -p "$BAZEL_DISK_CACHE"
     BAZEL_OVERRIDE_ARGS+=("--disk_cache=$BAZEL_DISK_CACHE")
@@ -56,6 +57,9 @@ info "Step 2/6: Running Rattle unit test suite (//:merit_clear_tests)"
 
 info "Step 3/6: Running verified O3 CLI binary"
 ls -lh "$REPO_ROOT/bazel-bin/merit_clear_cli"
+if command -v file >/dev/null 2>&1; then
+    file "$REPO_ROOT/bazel-bin/merit_clear_cli" || true
+fi
 CLI_OUT="$("$REPO_ROOT/bazel-bin/merit_clear_cli")"
 echo "$CLI_OUT"
 echo "$CLI_OUT" | grep -q "negative_price_wind: cleared_qty=10000 clearing_price_ticks=-3000 verify_clearing=true" \
@@ -66,24 +70,26 @@ echo "$CLI_OUT" | grep -q "no_cross: cleared_qty=0 clearing_price_ticks=None ver
     || fail "Unexpected no_cross output from merit_clear_cli"
 
 info "Step 4/6: Checking for unexpected axioms in bazel-bin/*.axioms"
-AXIOM_FILES="$(find "$REPO_ROOT/bazel-bin" -maxdepth 4 \( -name '*.verdict.axioms' -o -name '*.axioms' \) 2>/dev/null | sort || true)"
-if [[ -n "$AXIOM_FILES" ]]; then
-    for af in $AXIOM_FILES; do
-        echo "Inspecting $af:"
-        cat "$af"
-        if [[ -s "$af" ]]; then
-            fail "Non-empty axioms file found: $af (expected zero axioms)"
-        fi
-    done
-else
+AXIOM_FOUND=0
+while IFS= read -r af; do
+    AXIOM_FOUND=1
+    echo "Inspecting $af:"
+    cat "$af"
+    if [[ -s "$af" ]]; then
+        fail "Non-empty axioms file found: $af (expected zero axioms)"
+    fi
+done < <(find "$REPO_ROOT/bazel-bin" -maxdepth 4 \( -name '*.verdict.axioms' -o -name '*.axioms' \) 2>/dev/null | sort || true)
+if [[ "$AXIOM_FOUND" == "0" ]]; then
     echo "No *.axioms files emitted (expected when BUILD.bazel declares zero axioms)."
 fi
 find "$REPO_ROOT/bazel-bin" -maxdepth 3 \( -name '*.theorem' -o -name '*.verdict' \) 2>/dev/null | sort | head -n 20 || true
 
 info "Step 5/6: Negative mutation check (planting off-by-one bug in temp workspace)"
 MUT_DIR="$(mktemp -d)"
+MUT_LOG="$(mktemp)"
+FRESH_CACHE=""
 cleanup() {
-    rm -rf "$MUT_DIR"
+    rm -rf "$MUT_DIR" "$MUT_LOG" ${FRESH_CACHE:+"$FRESH_CACHE"}
 }
 trap cleanup EXIT
 
@@ -100,26 +106,26 @@ fi
 sed -i 's/if bids\[bi\]\.price_ticks < asks\[ai\]\.price_ticks {/if bids[bi].price_ticks <= asks[ai].price_ticks {/' "$MUT_DIR/src/lib.rt"
 grep -Fq "$REPL" "$MUT_DIR/src/lib.rt" || fail "Mutation replacement failed"
 
-MUT_LOG="$(mktemp)"
 if (cd "$MUT_DIR" && "$BAZEL_BIN" build "${BAZEL_OVERRIDE_ARGS[@]}" //:merit_clear >"$MUT_LOG" 2>&1); then
     cat "$MUT_LOG" >&2 || true
-    rm -f "$MUT_LOG"
     fail "Negative mutation check FAILED: proof accepted planted off-by-one bug!"
+elif grep -Eq "Checking the theorem of //:merit_clear(\.tests)? failed|has goals that its tactic doesn't prove|proof error|error:.*clear" "$MUT_LOG"; then
+    echo "Negative mutation check PASSED: prover rejected planted off-by-one bug."
+    grep -Em 5 "Checking the theorem of //:merit_clear|has goals that its tactic doesn't prove|proof error|error:" "$MUT_LOG" || true
 else
-    echo "Negative mutation check PASSED: proof rejected planted off-by-one bug."
-    rm -f "$MUT_LOG"
+    cat "$MUT_LOG" >&2 || true
+    fail "Negative mutation check failed for an unexpected reason (not a proof rejection)."
 fi
 
-info "Step 6/6: Independent AnTT recheck on a fresh ANTT_CACHE_DIR"
+info "Step 6/6: Independent AnTT recheck on a fresh ANTT_CACHE_DIR (no --disk_cache)"
 FRESH_CACHE="$(mktemp -d)"
 if ANTT_BIN="$(command -v antt-core || command -v antt || true)" && [[ -n "$ANTT_BIN" ]]; then
     echo "Found AnTT binary: $ANTT_BIN"
-    "$BAZEL_BIN" build "${BAZEL_OVERRIDE_ARGS[@]}" --action_env="ANTT_CACHE_DIR=$FRESH_CACHE" //:merit_clear
-    echo "Independent fresh-cache rebuild succeeded."
+    "$BAZEL_BIN" build "${BAZEL_BASE_ARGS[@]}" --action_env="ANTT_CACHE_DIR=$FRESH_CACHE" //:merit_clear
+    echo "Fresh-cache rebuild completed with standalone AnTT present on PATH."
 else
-    echo "SKIPPED standalone antt-core invocation (binary not in PATH); re-running Bazel build with --action_env ANTT_CACHE_DIR."
-    "$BAZEL_BIN" build "${BAZEL_OVERRIDE_ARGS[@]}" --action_env="ANTT_CACHE_DIR=$FRESH_CACHE" //:merit_clear
+    echo "SKIPPED standalone antt-core invocation (binary not in PATH); running Bazel without --disk_cache and with --action_env ANTT_CACHE_DIR."
+    "$BAZEL_BIN" build "${BAZEL_BASE_ARGS[@]}" --action_env="ANTT_CACHE_DIR=$FRESH_CACHE" //:merit_clear
 fi
-rm -rf "$FRESH_CACHE"
 
 info "ALL x86-64 Rattle verification steps completed."

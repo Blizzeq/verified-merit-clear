@@ -1,8 +1,10 @@
 # verified-merit-clear
 
+[![CI](https://github.com/Blizzeq/verified-merit-clear/actions/workflows/ci.yml/badge.svg)](https://github.com/Blizzeq/verified-merit-clear/actions/workflows/ci.yml)
+
 I built this to test Anthropic's [Rattle](https://github.com/anthropics/rattle) (`3237c1496bb7566637d2bacf51c67d8c984d4e56`, 2026-12-17) on a small problem where arithmetic bugs actually hurt, a fixed-point pay-as-clear (merit-order) single-slot auction clearing engine. All order books here are synthetic.
 
-Both sides are green. In GitHub Actions run `51206167318` (commit `c5d559f`, unofficial `dmitriiz/rattle` Docker image on `ubuntu-24.04`), all 11 Rattle functions in `src/lib.rt` proved under `#![total]` with zero `sorry`, zero custom axioms, zero `unsafe`, zero floats, and zero iterator adapters (`//:merit_clear`, `//:merit_clear.tests`, and O3 `//:merit_clear_cli` built and verified in 32.8 s on a warm Bazel disk cache). All 4 Rattle unit tests passed in 0.0 s, the 147 KB static x86-64 binary `merit_clear_cli` matched the Python oracle verbatim on all three fixtures, no `*.axioms` files were emitted, and the negative mutation check (flipping `<` to `<=` in `clear`) was rejected by the prover. Rattle is a research preview with known holes, an unaudited proof checker, and `dmitriiz/rattle` has no public Dockerfile, so nothing here is for production use (see [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)).
+Both sides are green. In GitHub Actions run `51206167318` (commit `c5d559f`, unofficial `dmitriiz/rattle` Docker image on `ubuntu-24.04`), all 11 Rattle functions in `src/lib.rt` proved under `#![total]` with zero `sorry`, zero custom axioms, zero `unsafe`, zero floats, and zero iterator adapters (`//:merit_clear` and O3 `//:merit_clear_cli` built and verified in `32.825 s` on a warm Bazel disk cache). Step 2 ran `//:merit_clear_tests` (`4 passed, 0 failed`, cached `0.0 s`), the `147 KiB` (`147K`) O3 x86-64 binary `merit_clear_cli` matched the Python oracle on `cleared_qty` and `clearing_price_ticks` for the three embedded scenarios (full fill vectors and tie-break order are tested in `//:merit_clear_tests`), no `*.axioms` files were emitted, and the negative mutation check (flipping `<` to `<=` in `clear`) was rejected by the prover. Rattle is a research preview with known holes, an unaudited proof checker, and `dmitriiz/rattle` has no public Dockerfile, so nothing here is for production use (see [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)).
 
 ![Merit-order clearing curves for negative_price_wind.book, marginal_tie_partial.book, and no_cross.book](docs/assets/merit_order_clearing.svg)
 
@@ -14,12 +16,12 @@ Run `51206167318` (`c5d559f`, `x86_64-linux`, Bazel `9.3.1`, warm disk cache) ex
 
 | Check | Result |
 |---|---|
-| `bazel build //:merit_clear //:merit_clear_cli` | Passed (32.8 s, 69/81 disk cache hits) |
-| `bazel test //:merit_clear_tests` | 4 passed, 0 failed (`0.0 s`) |
-| `merit_clear_cli` (`o3 = True`, 147 KB) | `negative_price_wind` (`10000`, `-3000`), `marginal_tie_partial` (`5000`, `4500`), `no_cross` (`0`, `None`), all `verify_clearing=true` |
+| `bazel build //:merit_clear //:merit_clear_cli` | Passed (`32.825 s`, `69/81` disk cache hits) |
+| `bazel test //:merit_clear_tests` | 4 passed, 0 failed (`(cached) PASSED in 0.0 s`) |
+| `merit_clear_cli` (`o3 = True`, `147 KiB`) | `negative_price_wind` (`10000`, `-3000`), `marginal_tie_partial` (`5000`, `4500`), `no_cross` (`0`, `None`), all `verify_clearing=true` |
 | `*.axioms` scan | None emitted (zero declared axioms) |
 | Negative mutation (`<` flipped to `<=` in `clear`) | Rejected by prover as expected |
-| Fresh `ANTT_CACHE_DIR` rebuild | Passed via Bazel `--action_env` (standalone `antt-core` absent from container `PATH`) |
+| Fresh `ANTT_CACHE_DIR` rebuild | Passed via Bazel `--action_env` (`68` action cache hits in `51206167318`; standalone `antt-core` absent from container `PATH`) |
 
 The three fixtures use `#[partial]` on `#[test]` functions only because `try_new_order` and `try_new_book` leave tie-break order unspecified; the 11 library functions themselves are all `#![total]`.
 
@@ -71,7 +73,7 @@ uv run --frozen --extra dev merit-clear clear ../examples/negative_price_wind.bo
 uv run --frozen --extra dev merit-clear compare ../examples/negative_price_wind.book
 ```
 
-`merit-clear clear <file|->` also accepts `--format json`. The test suite passes 29 tests, including CLI tests, 1,000 Hypothesis examples, a 10,000-book deterministic fuzz run (seed `20261222`, with 8,699 cleared books, 2,955 negative-price books, and 492 ties), and 500 brute-force unit-expansion welfare checks. `ruff check .` and strict `mypy src` pass cleanly.
+`merit-clear clear <file|->` also accepts `--format json`, and `merit-clear --version` prints the package version. The test suite passes 34 tests, including CLI tests, SVG freshness/XML checks, 1,000 Hypothesis examples, a 10,000-book deterministic fuzz run (seed `20261222`, with 8,699 cleared books, 2,955 negative-price books, and 492 ties), and 500 brute-force unit-expansion welfare checks. `ruff check .`, `ruff format --check .`, and strict `mypy src` pass cleanly.
 
 ## Where things live
 
@@ -79,7 +81,7 @@ uv run --frozen --extra dev merit-clear compare ../examples/negative_price_wind.
 - `specs/Lib.antt`, `proofs/Invariants.antt`, `proofs/Lib.antt` hold the AnTT specifications, loop invariants, helper lemmas, and explicit goal proofs for `clear` and `verify_clearing`.
 - `BUILD.bazel`, `MODULE.bazel`, `.bazelversion`, `scripts/verify_on_linux.sh` configure Bazel `9.3.1` and the 6-step x86-64 verification run.
 - `python/`, `examples/`, `docs/assets/*.svg` hold the oracle, tests, `.book` fixtures, and SVG generator (`render_svg.py`).
-- [docs/SPECIFICATION.md](docs/SPECIFICATION.md) covers the exact domain rules, `.book` format, AnTT mapping, and live-build checklist.
+- [docs/SPECIFICATION.md](docs/SPECIFICATION.md) covers the exact domain rules, `.book` format, AnTT mapping, and verification results.
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) summarizes Rattle's upstream TCB, known holes, and third-party Docker risks.
 - [docs/RUN_ON_LINUX.md](docs/RUN_ON_LINUX.md) walks through bootstrapping Rattle and running `./scripts/verify_on_linux.sh`.
 

@@ -17,8 +17,12 @@ permissions:
 
 jobs:
   python-oracle:
-    name: Python oracle (ruff, mypy, pytest, demo)
+    name: Python oracle (${{ matrix.python-version }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
     defaults:
       run:
         working-directory: python
@@ -32,13 +36,16 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "python/uv.lock"
 
-      - name: Install Python 3.12 and locked dependencies
+      - name: Install Python ${{ matrix.python-version }} and locked dependencies
         run: |
-          uv python install 3.12
-          uv sync --frozen --extra dev --python 3.12
+          uv python install "${{ matrix.python-version }}"
+          uv sync --frozen --extra dev --python "${{ matrix.python-version }}"
 
       - name: Lint with ruff
         run: uv run --frozen --extra dev ruff check .
+
+      - name: Check formatting with ruff
+        run: uv run --frozen --extra dev ruff format --check .
 
       - name: Type-check with mypy
         run: uv run --frozen --extra dev mypy src
@@ -46,8 +53,12 @@ jobs:
       - name: Run unit, property, and differential tests
         run: uv run --frozen --extra dev pytest -v
 
-      - name: Run demo and verify buggy baseline counterexamples
-        run: uv run --frozen --extra dev python -m verified_merit_clear.demo
+      - name: Run demo and CLI smoke checks
+        run: |
+          uv run --frozen --extra dev python -m verified_merit_clear.demo
+          uv run --frozen --extra dev merit-clear --version
+          uv run --frozen --extra dev merit-clear clear ../examples/negative_price_wind.book
+          uv run --frozen --extra dev merit-clear compare ../examples/negative_price_wind.book
 
       - name: Syntax-check Linux verification script
         working-directory: .
@@ -70,10 +81,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Restore Bazel disk cache for experimental iteration
+        id: restore-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/rattle-bazel-disk-cache
-          key: rattle-bazel-5d91e2df0739-${{ github.run_id }}
+          key: rattle-bazel-5d91e2df0739-${{ hashFiles('BUILD.bazel', 'MODULE.bazel', '.bazelversion', 'src/**', 'specs/**', 'proofs/**') }}
           restore-keys: |
             rattle-bazel-5d91e2df0739-
 
@@ -84,8 +96,8 @@ jobs:
         run: ./scripts/verify_on_linux.sh
 
       - name: Save Bazel disk cache
-        if: always()
+        if: steps.restore-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/rattle-bazel-disk-cache
-          key: rattle-bazel-5d91e2df0739-${{ github.run_id }}
+          key: rattle-bazel-5d91e2df0739-${{ hashFiles('BUILD.bazel', 'MODULE.bazel', '.bazelversion', 'src/**', 'specs/**', 'proofs/**') }}

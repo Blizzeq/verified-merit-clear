@@ -256,6 +256,8 @@ def test_model_validation_rejects_invalid_inputs() -> None:
         Order(1, "B", 100, 0)
     with pytest.raises(ValueError, match="non-negative"):
         Order(-1, "B", 100, 10)
+    with pytest.raises(ValueError, match="non-negative"):
+        Order(1.5, "B", 100, 10)  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="Duplicate order_id"):
         sort_book([Order(1, "B", 100, 10), Order(1, "A", 90, 10)])
     with pytest.raises(ValueError, match="not canonically sorted"):

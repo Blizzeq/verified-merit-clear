@@ -4,7 +4,7 @@ Summary of what this repo tests today, what a verified Rattle build guarantees, 
 
 ## Current state here
 
-Testing covers `python/` (unit tests, 1,000 Hypothesis cases, 10,000 seeded fuzzed books, 500 brute-force welfare checks, 4 buggy baselines, `ruff`, strict `mypy`), which raises confidence but does not prove universal correctness. The Rattle/AnTT implementation (`src/`, `specs/`, `proofs/`, `BUILD.bazel`) has not been compiled or checked by Rattle or AnTT yet, so no verified binary exists today.
+Testing covers `python/` (unit tests, CLI tests, SVG freshness checks, 1,000 Hypothesis cases, 10,000 seeded fuzzed books, 500 brute-force welfare checks, 4 buggy baselines, `ruff`, strict `mypy`). On the Rattle/AnTT side, GitHub Actions run `51206167318` (commit `c5d559f`, unofficial `dmitriiz/rattle` Docker image) passed all 6 steps of `scripts/verify_on_linux.sh`, proving all 11 functions in `src/lib.rt` under `#![total]`, running all 4 unit tests (`//:merit_clear_tests`, cached `0.0s`), executing the `147 KiB` O3 binary `merit_clear_cli`, rejecting the planted `<` to `<=` mutation, and rebuilding with `--action_env="ANTT_CACHE_DIR=$FRESH_CACHE"` (`68` action cache hits in that run). Because `dmitriiz/rattle` has no public Dockerfile and Rattle itself is an unaudited research preview, that run is empirical and experimental evidence rather than a production assurance.
 
 ## What a verified Rattle build guarantees (and misses)
 
@@ -34,8 +34,8 @@ Nothing checks these at runtime. Rattle assumes an x86-64-v3 (AVX2) CPU matching
 
 ## Known upstream holes
 
-- Stale AnTT caches have accepted false statements (for instance after changing allowed axioms). Rebuild on a fresh `ANTT_CACHE_DIR` (`scripts/verify_on_linux.sh` step 6) and delete stale build outputs after library changes.
-- Custom axioms with inferred arguments, instances, tactics, or `unfold` can silently change meaning depending on build order. This repo declares zero custom axioms and inspects `*.verdict.axioms`.
+- Stale AnTT caches have accepted false statements (for instance after changing allowed axioms). Rebuild on a fresh `ANTT_CACHE_DIR` (`scripts/verify_on_linux.sh` step 6) and delete stale build outputs after library changes. Note that in the `dmitriiz/rattle` container, standalone `antt-core` was absent from `PATH`, so step 6 ran via Bazel `--action_env` (which hit Bazel's action cache).
+- Custom axioms with inferred arguments, instances, tactics, or `unfold` can silently change meaning depending on build order. This repo declares zero custom axioms and inspects `*.verdict.axioms` and `*.axioms`.
 - Editing a source file mid-build can produce results reflecting the earlier text. Clean outputs and rebuild.
 - Misleading contracts can silently weaken intent, such as bare `Some LIMIT` in a pattern binding a fresh variable matching any `Some` instead of comparing against the constant `LIMIT`.
 - Unlinked libraries can build with unproved modules or deferred whole-program checks; always verify through a binary target (`//:merit_clear_cli`), not only `//:merit_clear`.

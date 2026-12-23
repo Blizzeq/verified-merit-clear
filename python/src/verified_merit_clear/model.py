@@ -32,7 +32,11 @@ class Order:
     qty_units: int
 
     def __post_init__(self) -> None:
-        if isinstance(self.order_id, bool) or self.order_id < 0:
+        if (
+            isinstance(self.order_id, bool)
+            or not isinstance(self.order_id, int)
+            or self.order_id < 0
+        ):
             raise ValueError(f"order_id must be a non-negative integer, got {self.order_id!r}")
         if self.side not in ("B", "A"):
             raise ValueError(f"side must be 'B' or 'A', got {self.side!r}")
@@ -53,29 +57,25 @@ class Book:
 
     def __post_init__(self) -> None:
         seen_ids: set[int] = set()
-        for prev, curr in _adjacent_pairs(self.bids):
-            if curr.side != "B":
-                raise ValueError(f"Non-bid order in bids: {curr}")
-            if (prev.price_ticks, -prev.order_id) < (curr.price_ticks, -curr.order_id):
-                raise ValueError(f"Bids not canonically sorted: {prev} before {curr}")
         for b in self.bids:
             if b.side != "B":
                 raise ValueError(f"Non-bid order in bids: {b}")
             if b.order_id in seen_ids:
                 raise ValueError(f"Duplicate order_id: {b.order_id}")
             seen_ids.add(b.order_id)
+        for prev, curr in _adjacent_pairs(self.bids):
+            if (prev.price_ticks, -prev.order_id) < (curr.price_ticks, -curr.order_id):
+                raise ValueError(f"Bids not canonically sorted: {prev} before {curr}")
 
-        for prev, curr in _adjacent_pairs(self.asks):
-            if curr.side != "A":
-                raise ValueError(f"Non-ask order in asks: {curr}")
-            if (prev.price_ticks, prev.order_id) > (curr.price_ticks, curr.order_id):
-                raise ValueError(f"Asks not canonically sorted: {prev} before {curr}")
         for a in self.asks:
             if a.side != "A":
                 raise ValueError(f"Non-ask order in asks: {a}")
             if a.order_id in seen_ids:
                 raise ValueError(f"Duplicate order_id: {a.order_id}")
             seen_ids.add(a.order_id)
+        for prev, curr in _adjacent_pairs(self.asks):
+            if (prev.price_ticks, prev.order_id) > (curr.price_ticks, curr.order_id):
+                raise ValueError(f"Asks not canonically sorted: {prev} before {curr}")
 
     @property
     def total_bid_qty(self) -> int:

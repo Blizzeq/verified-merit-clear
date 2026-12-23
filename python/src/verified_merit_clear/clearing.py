@@ -229,16 +229,22 @@ def verify_clearing(book: Book, result: ClearResult) -> list[str]:
                 f"unfilled ask {min_unfilled_ask}"
             )
 
-    if sum_buy > 0 and sum_sell > 0:
-        lo, hi = compute_price_bracket(book, result)  # type: ignore[misc]
-        if lo > hi:
-            violations.append(
-                f"P5_NO_UNEXECUTED_CROSS: empty clearing price bracket [{lo}, {hi}]"
-            )
-        elif p_star < lo or p_star > hi:
-            violations.append(
-                f"P5_NO_UNEXECUTED_CROSS: p* {p_star} outside valid bracket [{lo}, {hi}]"
-            )
+    if (
+        sum_buy > 0
+        and sum_sell > 0
+        and not any(f < 0 for f in (*result.bid_fills, *result.ask_fills))
+    ):
+        bracket = compute_price_bracket(book, result)
+        if bracket is not None:
+            lo, hi = bracket
+            if lo > hi:
+                violations.append(
+                    f"P5_NO_UNEXECUTED_CROSS: empty clearing price bracket [{lo}, {hi}]"
+                )
+            elif p_star < lo or p_star > hi:
+                violations.append(
+                    f"P5_NO_UNEXECUTED_CROSS: p* {p_star} outside valid bracket [{lo}, {hi}]"
+                )
 
     return violations
 

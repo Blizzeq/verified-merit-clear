@@ -5,9 +5,24 @@ build-backend = "hatchling.build"
 [project]
 name = "verified-merit-clear"
 version = "0.1.0"
-description = "Reference Python oracle, invariant checker, and buggy baselines for verified-merit-clear"
+description = "Reference Python oracle, invariant checker, CLI, and SVG generator for verified-merit-clear"
+license = { text = "MIT" }
+authors = [{ name = "Jakub Krasuski" }]
 requires-python = ">=3.11"
 dependencies = []
+keywords = ["auction", "merit-order", "energy-markets", "formal-verification", "rattle"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/Blizzeq/verified-merit-clear"
+Issues = "https://github.com/Blizzeq/verified-merit-clear/issues"
 
 [project.optional-dependencies]
 dev = [

@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
 from verified_merit_clear.model import Book, ClearResult, Order, Side, sort_book
+
+_ASCII_UINT_RE = re.compile(r"[0-9]+")
+_ASCII_INT_RE = re.compile(r"-?[0-9]+")
 
 
 def parse_book(text: str) -> Book:
@@ -25,12 +29,15 @@ def parse_book(text: str) -> Book:
         if side_token not in ("B", "A"):
             raise ValueError(f"Line {line_no}: side must be 'B' or 'A', got {side_token!r}")
         side: Side = "B" if side_token == "B" else "A"
-        try:
-            order_id = int(id_token, 10)
-            price_ticks = int(price_token, 10)
-            qty_units = int(qty_token, 10)
-        except ValueError as exc:
-            raise ValueError(f"Line {line_no}: invalid integer token in {raw_line!r}") from exc
+        if (
+            _ASCII_UINT_RE.fullmatch(id_token) is None
+            or _ASCII_INT_RE.fullmatch(price_token) is None
+            or _ASCII_UINT_RE.fullmatch(qty_token) is None
+        ):
+            raise ValueError(f"Line {line_no}: invalid integer token in {raw_line!r}")
+        order_id = int(id_token, 10)
+        price_ticks = int(price_token, 10)
+        qty_units = int(qty_token, 10)
         orders.append(
             Order(
                 order_id=order_id,

@@ -44,6 +44,10 @@ def test_parse_rejects_malformed_lines() -> None:
         parse_book("X 1 100 10\n")
     with pytest.raises(ValueError, match="invalid integer"):
         parse_book("B 1 10.5 10\n")
+    with pytest.raises(ValueError, match="invalid integer"):
+        parse_book("B 1_0 100 10\n")
+    with pytest.raises(ValueError, match="invalid integer"):
+        parse_book("B \u0661 100 10\n")
 
 
 def test_examples_match_expected_json() -> None:
@@ -101,3 +105,15 @@ def test_verify_clearing_catches_direct_violations() -> None:
     # P5: cleared_qty == 0 despite crossing pair
     bad_p5 = type(good)(0, None, (0,), (0,))
     assert any("P5_NO_UNEXECUTED_CROSS" in v for v in verify_clearing(book, bad_p5))
+
+    # Negative fill with matching positive total must report P1 without raising
+    neg_book = sort_book(
+        [
+            Order(1, "B", 100, 10),
+            Order(2, "B", 90, 10),
+            Order(3, "A", 50, 10),
+        ]
+    )
+    bad_neg = type(good)(1, 75, (-1, 2), (1,))
+    violations = verify_clearing(neg_book, bad_neg)
+    assert any("P1_BOUNDS" in v for v in violations)

@@ -77,6 +77,6 @@ From `examples/expected_results.json` (checked by `pytest` and `python -m verifi
 Live status from GitHub Actions run `51206167318` (`dmitriiz/rattle`, commit `c5d559f`, `ubuntu-24.04`).
 
 1. `bazel build //:merit_clear //:merit_clear_cli` passed in `32.825s` (`69/81` disk cache hits), proving all 11 library functions under `#![total]` with zero `sorry` and zero declared axioms.
-2. `bazel test //:merit_clear_tests` passed (`4 passed, 0 failed` in `0.0s`).
-3. The static O3 binary `bazel-bin/merit_clear_cli` (`147K`) matched all three `examples/*.book` fixtures with `verify_clearing=true`.
-4. Zero `*.axioms` files were emitted, the planted off-by-one mutation (`<` flipped to `<=` in `clear`) was rejected by the prover, and the fresh `ANTT_CACHE_DIR` rebuild passed via Bazel `--action_env` (standalone `antt-core` is absent from container `PATH`).
+2. `bazel test //:merit_clear_tests` passed (`4 passed, 0 failed`, `(cached) PASSED in 0.0s`).
+3. The O3 x86-64 binary `bazel-bin/merit_clear_cli` (`147K`, `147 KiB`) matched the Python oracle on `cleared_qty` and `clearing_price_ticks` for the three embedded scenarios with `verify_clearing=true`; full fill vectors and tie-break order are tested in `//:merit_clear_tests`.
+4. Zero `*.axioms` files were emitted, the planted off-by-one mutation (`<` flipped to `<=` in `clear`) was rejected by the prover, and the fresh `ANTT_CACHE_DIR` rebuild passed via Bazel `--action_env` (`68` action cache hits in `51206167318`; standalone `antt-core` is absent from container `PATH`). Since then, `scripts/verify_on_linux.sh` dropped `--disk_cache` in step 6 and checks `$MUT_LOG` explicitly in step 5.

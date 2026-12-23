@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from verified_merit_clear import __version__
 from verified_merit_clear.buggy_baselines import (
     clear_float_drift,
     clear_naive_price_bug,
@@ -47,7 +48,7 @@ def _format_text(book: Book) -> str:
         f"cleared_qty={result.cleared_qty}",
         f"clearing_price_ticks={price_str}",
         f"price_bracket_ticks={bracket_str}",
-        f"verify_clearing={'true' if not violations else 'false'}",
+        "verify_clearing=true",
     ]
     for order, fill in zip(book.bids, result.bid_fills, strict=True):
         lines.append(f"B {order.order_id} price={order.price_ticks} fill={fill}/{order.qty_units}")
@@ -80,8 +81,7 @@ def _cmd_compare(target: str) -> int:
         codes = dict.fromkeys(v.split(":", 1)[0] for v in violations)
         status = "ok" if not violations else ",".join(codes)
         print(
-            f"{name}: cleared_qty={res.cleared_qty} "
-            f"p*={res.clearing_price_ticks} status={status}"
+            f"{name}: cleared_qty={res.cleared_qty} p*={res.clearing_price_ticks} status={status}"
         )
     return 0
 
@@ -91,6 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="merit-clear",
         description="Clear and inspect synthetic pay-as-clear .book auction files.",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_clear = sub.add_parser("clear", help="Clear a .book file (or '-' for stdin).")

@@ -13,6 +13,8 @@ from verified_merit_clear.model import (
     validate_rattle_domain,
 )
 
+__version__ = "0.1.0"
+
 __all__ = [
     "MAX_PRICE_TICKS",
     "MAX_TOTAL_QTY",
@@ -20,6 +22,7 @@ __all__ = [
     "Book",
     "ClearResult",
     "Order",
+    "__version__",
     "clear_book",
     "compute_price_bracket",
     "format_book",
