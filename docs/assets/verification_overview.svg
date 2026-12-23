@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 486" width="1200" height="486" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif">
 <rect width="1200" height="486" fill="#0d1117" rx="6"/>
 <text x="24" y="34" fill="#e6edf3" font-size="14" font-weight="600">Verification summary and caught baseline bugs</text>
-<text x="1176" y="34" fill="#8b949e" font-size="10.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">Rattle run 51206167318 (c5d559f)  |  Python 3.11 / 3.12</text>
+<text x="1176" y="34" fill="#8b949e" font-size="10.5" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace" text-anchor="end">GitHub Actions 51209310104 (f9a7fdb)  |  x86-64 Linux</text>
 <rect x="24.0" y="52.0" width="276.0" height="74.0" rx="5" fill="#131922" stroke="#30363d" stroke-width="1"/>
 <rect x="24.0" y="52.0" width="3.5" height="74.0" rx="1.5" fill="#3fb950"/>
 <text x="40.0" y="81.0" fill="#e6edf3" font-size="22" font-weight="600" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace">11 / 11</text>
@@ -14,13 +14,13 @@
 <text x="332.0" y="114.0" fill="#8b949e" font-size="9.5">merit_clear_cli (ls -lh 147K)</text>
 <rect x="608.0" y="52.0" width="276.0" height="74.0" rx="5" fill="#131922" stroke="#30363d" stroke-width="1"/>
 <rect x="608.0" y="52.0" width="3.5" height="74.0" rx="1.5" fill="#e3b341"/>
-<text x="624.0" y="81.0" fill="#e6edf3" font-size="22" font-weight="600" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace">32.8 s</text>
-<text x="624.0" y="99.0" fill="#e6edf3" font-size="10.5" font-weight="500">Build + proof (Step 1)</text>
-<text x="624.0" y="114.0" fill="#8b949e" font-size="9.5">Warm disk cache (69/81 hits)</text>
+<text x="624.0" y="81.0" fill="#e6edf3" font-size="22" font-weight="600" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace">580.5 s</text>
+<text x="624.0" y="99.0" fill="#e6edf3" font-size="10.5" font-weight="500">Zero-cache re-proof</text>
+<text x="624.0" y="114.0" fill="#8b949e" font-size="9.5">62 sandboxed actions (0 hits)</text>
 <rect x="900.0" y="52.0" width="276.0" height="74.0" rx="5" fill="#131922" stroke="#30363d" stroke-width="1"/>
 <rect x="900.0" y="52.0" width="3.5" height="74.0" rx="1.5" fill="#3fb950"/>
 <text x="916.0" y="81.0" fill="#e6edf3" font-size="22" font-weight="600" font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace">34 / 34</text>
-<text x="916.0" y="99.0" fill="#e6edf3" font-size="10.5" font-weight="500">Python oracle tests</text>
+<text x="916.0" y="99.0" fill="#e6edf3" font-size="10.5" font-weight="500">Python 3.11/3.12 tests</text>
 <text x="916.0" y="114.0" fill="#8b949e" font-size="9.5">10k fuzz, 1k Hypothesis, 500 welfare</text>
 <text x="24" y="152" fill="#8b949e" font-size="10.5" font-weight="600">DUAL VERIFICATION PIPELINE</text>
 <rect x="24.0" y="162.0" width="290.0" height="52.0" rx="5" fill="#131922" stroke="#30363d" stroke-width="1"/>

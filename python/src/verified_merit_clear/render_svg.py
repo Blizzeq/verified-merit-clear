@@ -411,15 +411,15 @@ def build_verification_svg() -> str:
         f'<text x="24" y="34" fill="{_TEXT}" font-size="14" font-weight="600">'
         "Verification summary and caught baseline bugs</text>",
         f'<text x="1176" y="34" fill="{_MUTED}" font-size="10.5" font-family="{_FONT_MONO}" '
-        'text-anchor="end">Rattle run 51206167318 (c5d559f)  |  Python 3.11 / 3.12</text>',
+        'text-anchor="end">GitHub Actions 51209310104 (f9a7fdb)  |  x86-64 Linux</text>',
     ]
 
     # Top KPI strip
     kpis = [
         ("11 / 11", "Rattle functions proved", "#![total], 0 sorry, 0 axioms", _OK),
         ("147 KiB", "O3 x86-64 binary", "merit_clear_cli (ls -lh 147K)", _BID),
-        ("32.8 s", "Build + proof (Step 1)", "Warm disk cache (69/81 hits)", _PRICE),
-        ("34 / 34", "Python oracle tests", "10k fuzz, 1k Hypothesis, 500 welfare", _OK),
+        ("580.5 s", "Zero-cache re-proof", "62 sandboxed actions (0 hits)", _PRICE),
+        ("34 / 34", "Python 3.11/3.12 tests", "10k fuzz, 1k Hypothesis, 500 welfare", _OK),
     ]
     kw = 276.0
     kgap = 16.0

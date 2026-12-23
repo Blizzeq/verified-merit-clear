@@ -1,6 +1,6 @@
 # Specification
 
-Fixed-point auction contract shared by `python/src/verified_merit_clear/` and the Rattle/AnTT files (`src/lib.rt`, `specs/Lib.antt`, `proofs/Invariants.antt`, `proofs/Lib.antt`). Both the Python oracle and the Rattle/AnTT crate pass verification (GitHub Actions run `51206167318`, commit `c5d559f`).
+Fixed-point auction contract shared by `python/src/verified_merit_clear/` and the Rattle/AnTT files (`src/lib.rt`, `specs/Lib.antt`, `proofs/Invariants.antt`, `proofs/Lib.antt`). Both the Python oracle and the Rattle/AnTT crate pass verification (GitHub Actions run `51209310104`, commit `f9a7fdb`).
 
 ## Domain
 
@@ -74,9 +74,9 @@ From `examples/expected_results.json` (checked by `pytest` and `python -m verifi
 
 `specs/Lib.antt` uses `abbrev pub` (never opaque `pub`), explicit imports, and `pos 0 -ℤ pos 50000` for negative literals. `proofs/Invariants.antt` covers `zeros`, `check_bids`, `check_asks`, `check_disjoint_ids`, `clear`, and `verify_clearing`. `proofs/Lib.antt` defines the list/sum/sorting lemmas (`sum_nats-append`, `sum_qtys-append`, `sum_nats-set`, `sum_qtys-take-step-le`, `sum_nats-take-le-sum_qtys`, `bid-sorted-le`, `ask-sorted-le`, `midpoint-unique`, `default_tactic`) plus explicit goal proofs for all 16 obligations in `clear` and `verify_clearing`, with zero `sorry` or custom axioms.
 
-Live status from GitHub Actions run `51206167318` (`dmitriiz/rattle`, commit `c5d559f`, `ubuntu-24.04`).
+Live status from GitHub Actions run `51209310104` (`dmitriiz/rattle`, commit `f9a7fdb`, `ubuntu-24.04`).
 
-1. `bazel build //:merit_clear //:merit_clear_cli` passed in `32.825s` (`69/81` disk cache hits), proving all 11 library functions under `#![total]` with zero `sorry` and zero declared axioms.
+1. `bazel build //:merit_clear //:merit_clear_cli` passed in `47.527s` (`60/81` disk cache hits, `9` sandboxed), proving all 11 library functions under `#![total]` with zero `sorry` and zero declared axioms.
 2. `bazel test //:merit_clear_tests` passed (`4 passed, 0 failed`, `(cached) PASSED in 0.0s`).
 3. The O3 x86-64 binary `bazel-bin/merit_clear_cli` (`147K`, `147 KiB`) matched the Python oracle on `cleared_qty` and `clearing_price_ticks` for the three embedded scenarios with `verify_clearing=true`; full fill vectors and tie-break order are tested in `//:merit_clear_tests`.
-4. Zero `*.axioms` files were emitted, the planted off-by-one mutation (`<` flipped to `<=` in `clear`) was rejected by the prover, and the fresh `ANTT_CACHE_DIR` rebuild passed via Bazel `--action_env` (`68` action cache hits in `51206167318`; standalone `antt-core` is absent from container `PATH`). Since then, `scripts/verify_on_linux.sh` dropped `--disk_cache` in step 6 and checks `$MUT_LOG` explicitly in step 5.
+4. Zero `*.axioms` files were emitted, the planted off-by-one mutation (`<` flipped to `<=` in `clear`) was rejected by the prover (`Checking the theorem of //:merit_clear.tests failed`, `grind found no proof`), and step 6 re-proved `//:merit_clear` plus `@rattle//library/{core,alloc,heap,std}` with no `--disk_cache` and a fresh `ANTT_CACHE_DIR` (`580.548s`, `70` processes, `8` internal, `62` sandboxed, `0` cache hits). Standalone `antt-core` is absent from container `PATH`.

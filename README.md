@@ -4,7 +4,7 @@
 
 I built this to test Anthropic's [Rattle](https://github.com/anthropics/rattle) (`3237c1496bb7566637d2bacf51c67d8c984d4e56`, 2026-12-17) on a small problem where arithmetic bugs actually hurt, a fixed-point pay-as-clear (merit-order) single-slot auction clearing engine. All order books here are synthetic.
 
-Both sides are green. In GitHub Actions run `51206167318` (commit `c5d559f`, unofficial `dmitriiz/rattle` Docker image on `ubuntu-24.04`), all 11 Rattle functions in `src/lib.rt` proved under `#![total]` with zero `sorry`, zero custom axioms, zero `unsafe`, zero floats, and zero iterator adapters (`//:merit_clear` and O3 `//:merit_clear_cli` built and verified in `32.825 s` on a warm Bazel disk cache). Step 2 ran `//:merit_clear_tests` (`4 passed, 0 failed`, cached `0.0 s`), the `147 KiB` (`147K`) O3 x86-64 binary `merit_clear_cli` matched the Python oracle on `cleared_qty` and `clearing_price_ticks` for the three embedded scenarios (full fill vectors and tie-break order are tested in `//:merit_clear_tests`), no `*.axioms` files were emitted, and the negative mutation check (flipping `<` to `<=` in `clear`) was rejected by the prover. Rattle is a research preview with known holes, an unaudited proof checker, and `dmitriiz/rattle` has no public Dockerfile, so nothing here is for production use (see [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)).
+Both sides are green. In GitHub Actions run `51209310104` (commit `f9a7fdb`, unofficial `dmitriiz/rattle` Docker image on `ubuntu-24.04`), all 11 Rattle functions in `src/lib.rt` proved under `#![total]` with zero `sorry`, zero custom axioms, zero `unsafe`, zero floats, and zero iterator adapters (`//:merit_clear` and O3 `//:merit_clear_cli` built and verified in `47.527 s` on a warm Bazel disk cache). Step 2 ran `//:merit_clear_tests` (`4 passed, 0 failed`, cached `0.0 s`), the `147 KiB` (`147K`) O3 x86-64 binary `merit_clear_cli` matched the Python oracle on `cleared_qty` and `clearing_price_ticks` for the three embedded scenarios (full fill vectors and tie-break order are tested in `//:merit_clear_tests`), no `*.axioms` files were emitted, the negative mutation check (flipping `<` to `<=` in `clear`) was rejected by the prover, and step 6 re-proved `//:merit_clear` plus `@rattle//library/{core,alloc,heap,std}` from scratch with zero cache hits (`62` sandboxed actions, `580.548 s`). Rattle is a research preview with known holes, an unaudited proof checker, and `dmitriiz/rattle` has no public Dockerfile, so nothing here is for production use (see [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)).
 
 ![Merit-order clearing curves for negative_price_wind.book, marginal_tie_partial.book, and no_cross.book](docs/assets/merit_order_clearing.svg)
 
@@ -12,16 +12,16 @@ Both sides are green. In GitHub Actions run `51206167318` (commit `c5d559f`, uno
 
 ## Verified results
 
-Run `51206167318` (`c5d559f`, `x86_64-linux`, Bazel `9.3.1`, warm disk cache) executed `scripts/verify_on_linux.sh` end to end.
+Run `51209310104` (`f9a7fdb`, `x86_64-linux`, Bazel `9.3.1`) executed `scripts/verify_on_linux.sh` end to end alongside Python `3.11` and `3.12`.
 
 | Check | Result |
 |---|---|
-| `bazel build //:merit_clear //:merit_clear_cli` | Passed (`32.825 s`, `69/81` disk cache hits) |
+| `bazel build //:merit_clear //:merit_clear_cli` | Passed (`47.527 s`, `60/81` disk cache hits, `9` sandboxed) |
 | `bazel test //:merit_clear_tests` | 4 passed, 0 failed (`(cached) PASSED in 0.0 s`) |
 | `merit_clear_cli` (`o3 = True`, `147 KiB`) | `negative_price_wind` (`10000`, `-3000`), `marginal_tie_partial` (`5000`, `4500`), `no_cross` (`0`, `None`), all `verify_clearing=true` |
 | `*.axioms` scan | None emitted (zero declared axioms) |
-| Negative mutation (`<` flipped to `<=` in `clear`) | Rejected by prover as expected |
-| Fresh `ANTT_CACHE_DIR` rebuild | Passed via Bazel `--action_env` (`68` action cache hits in `51206167318`; standalone `antt-core` absent from container `PATH`) |
+| Negative mutation (`<` flipped to `<=` in `clear`) | Rejected by prover (`grind found no proof`) |
+| Fresh `ANTT_CACHE_DIR` rebuild (no `--disk_cache`) | Passed (`580.548 s`, `62` sandboxed actions, `0` cache hits) |
 
 The three fixtures use `#[partial]` on `#[test]` functions only because `try_new_order` and `try_new_book` leave tie-break order unspecified; the 11 library functions themselves are all `#![total]`.
 
