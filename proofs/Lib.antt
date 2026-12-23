@@ -11,7 +11,7 @@ from Rattle.core.specs.Lemmas.Unsafe.Elements use
     at_take, drop_next, has_some, take_next
 from Rattle.merit_clear.specs use
     AsksSorted, BidsSorted, BookValid, IndividuallyRational, IsMidpoint,
-    MAX_TOTAL_QTY, MarginallyOptimal, NoUnexecutedCross, OrderModel,
+    MAX_TOTAL_QTY, MarginallyOptimal, MassBalanced, NoUnexecutedCross, OrderModel,
     PrefixFillShape, PriceInBracket, SideFillsInBounds, TightBracket,
     ValidClearing, in_price_range, order_price, order_qty, sum_nats, sum_qtys
 from RattleGenerated.Prelude use
@@ -834,7 +834,14 @@ clear-bracket-helper known =
     let hbr : PriceInBracket known.bids-bids.result.now known.asks-asks.result.now
         known.match_loop.bid_fills known.match_loop.ask_fills lo hi p =
         (hmid.0, hmid.1, hbid_br, hask_br) in
-    (hpos, (lo, hi, hbr,
+    let hbr' : PriceInBracket known.args.book.now.0 known.args.book.now.1
+        known.match_loop.bid_fills known.match_loop.ask_fills lo hi p =
+        subst (λ a. PriceInBracket known.args.book.now.0 a known.match_loop.bid_fills known.match_loop.ask_fills lo hi p)
+            known.asks-asks.ensures.value
+            (subst (λ b. PriceInBracket b known.asks-asks.result.now known.match_loop.bid_fills known.match_loop.ask_fills lo hi p)
+                known.bids-bids.ensures.value hbr) in
+    let htight : TightBracket known.bids-bids.result.now known.asks-asks.result.now
+        known.match_loop.bid_fills known.match_loop.ask_fills lo hi =
         (elim known.after-if-bi-n_bids-2.branch [
          | inl wlo ↦
              let (fb, hfb) = has_some known.match_loop.bid_fills known.match_loop.bi
@@ -862,8 +869,14 @@ clear-bracket-helper known =
              inl (known.match_loop.last_bid_idx, known.element-bids-2.value, hlast.4.0,
                   known.element-bids-2.is, hlast.4.1, hlast.4.2,
                   grind (signed, whi.hi-is, known.fields_of-bids-2.is))
-         ]),
-        hmid))
+         ]) in
+    let htight' : TightBracket known.args.book.now.0 known.args.book.now.1
+        known.match_loop.bid_fills known.match_loop.ask_fills lo hi =
+        subst (λ a. TightBracket known.args.book.now.0 a known.match_loop.bid_fills known.match_loop.ask_fills lo hi)
+            known.asks-asks.ensures.value
+            (subst (λ b. TightBracket b known.asks-asks.result.now known.match_loop.bid_fills known.match_loop.ask_fills lo hi)
+                known.bids-bids.ensures.value htight) in
+    (hpos, (lo, hi, hbr', htight', hmid))
 
 pub clear-returns-clause-exact_price : needs.clear-returns-clause-exact_price-goal
 clear-returns-clause-exact_price = clear-bracket-helper
@@ -881,8 +894,10 @@ clear-returns-clause-p4_optimal known =
     let ex = clear-bracket-helper known in
     let hbr = ex.1.2 in
     (λ i o f ho hf hgt.
+        let ho' : get_elem? known.bids-bids.result.now i ≡ Some o =
+            subst (λ xs. get_elem? xs i ≡ Some o) (sym known.bids-bids.ensures.value) ho in
         let hle = prefix-elem-le known.bids-bids.result.now known.match_loop.bid_fills
-            known.match_loop.bi known.match_loop.bid_rem inv.4 i o f ho hf in
+            known.match_loop.bi known.match_loop.bid_rem inv.4 i o f ho' hf in
         elim (nat-tri f (order_qty o)) [
         | inl hunf ↦
             let bot : ⊥ = grind (signed, hbr.0, hgt, (hbr.2 i o f ho hf).1 hunf) in
@@ -893,8 +908,10 @@ clear-returns-clause-p4_optimal known =
             elim bot [ ]
         ],
      λ j o f ho hf hlt.
+        let ho' : get_elem? known.asks-asks.result.now j ≡ Some o =
+            subst (λ xs. get_elem? xs j ≡ Some o) (sym known.asks-asks.ensures.value) ho in
         let hle = prefix-elem-le known.asks-asks.result.now known.match_loop.ask_fills
-            known.match_loop.ai known.match_loop.ask_rem inv.5 j o f ho hf in
+            known.match_loop.ai known.match_loop.ask_rem inv.5 j o f ho' hf in
         elim (nat-tri f (order_qty o)) [
         | inl hunf ↦
             let bot : ⊥ = grind (signed, hbr.1, hlt, (hbr.3 j o f ho hf).1 hunf) in
@@ -919,20 +936,24 @@ clear-returns-clause-p5_no_cross known =
     let hbr = ex.1.2 in
     (hpos,
      λ i j b a fb fa hb ha hfb hfa hunfb hunfa.
+         let hb' : get_elem? known.bids-bids.result.now i ≡ Some b =
+             subst (λ xs. get_elem? xs i ≡ Some b) (sym known.bids-bids.ensures.value) hb in
+         let ha' : get_elem? known.asks-asks.result.now j ≡ Some a =
+             subst (λ xs. get_elem? xs j ≡ Some a) (sym known.asks-asks.ensures.value) ha in
          let hbi_le = prefix-unfilled-ge known.bids-bids.result.now known.match_loop.bid_fills
-             known.match_loop.bi known.match_loop.bid_rem inv.4 i b fb hb hfb hunfb in
+             known.match_loop.bi known.match_loop.bid_rem inv.4 i b fb hb' hfb hunfb in
          let hai_le = prefix-unfilled-ge known.asks-asks.result.now known.match_loop.ask_fills
-             known.match_loop.ai known.match_loop.ask_rem inv.5 j a fa ha hfa hunfa in
+             known.match_loop.ai known.match_loop.ask_rem inv.5 j a fa ha' hfa hunfa in
          let hbi_lt : known.match_loop.bi < known.len-n_bids.result =
-             omega (hbi_le, at_bound known.bids-bids.result.now i hb, inv.2) in
+             omega (hbi_le, at_bound known.bids-bids.result.now i hb', inv.2) in
          let hai_lt : known.match_loop.ai < known.len-n_asks.result =
-             omega (hai_le, at_bound known.asks-asks.result.now j ha, inv.3) in
+             omega (hai_le, at_bound known.asks-asks.result.now j ha', inv.3) in
          elim known.after-match_loop.branch [
          | inl wm ↦
              let hs1 = bid-sorted-le known.bids-bids.result.now known.match_loop.bi i
-                 wm.element-bids-2.value b hv.2 hbi_le wm.element-bids-2.is hb in
+                 wm.element-bids-2.value b hv.2 hbi_le wm.element-bids-2.is hb' in
              let hs2 = ask-sorted-le known.asks-asks.result.now known.match_loop.ai j
-                 wm.element-asks-2.value a hv.3 hai_le wm.element-asks-2.is ha in
+                 wm.element-asks-2.value a hv.3 hai_le wm.element-asks-2.is ha' in
              grind (signed, hs1, hs2, wm.fields_of-bids-2.is, wm.fields_of-asks-2.is,
                     wm.if-price_ticks-price_ticks.is)
          | inr wm ↦
